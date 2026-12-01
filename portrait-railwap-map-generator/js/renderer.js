@@ -543,11 +543,16 @@
             const customDest = (plat.customDest || '').trim();
             let destZh = dest.zh;
             let destEn = dest.en;
+            let destEnShort = dest.enShort || dest.en;
             if (customDest) {
                 const parts = customDest.split('|');
                 destZh = parts[0].trim();
                 destEn = (parts[1] || '').trim();
+                destEnShort = destEn.includes(' and ') ? destEn.replaceAll(' and ', ' & ') : destEn;
             }
+            const enFitAltAttrs = destEnShort && destEnShort !== destEn
+                ? { 'data-full-text': destEn, 'data-alt-text': destEnShort }
+                : {};
 
             const arrowBox = 194;
             const sidePad = 56;
@@ -600,6 +605,7 @@
                             class: 'vrmg-en vrmg-fit-text',
                             'data-fit-maxw': maxDestW,
                             'data-fit-x': textX,
+                            ...enFitAltAttrs,
                         })
                     );
                 }
@@ -644,6 +650,7 @@
                             class: 'vrmg-en vrmg-fit-text',
                             'data-fit-maxw': maxDestW,
                             'data-fit-x': textX,
+                            ...enFitAltAttrs,
                         })
                     );
                 }
@@ -1610,6 +1617,14 @@
             const baseSx = Number(t.getAttribute('data-base-sx') || 1);
             if (!maxW || Number.isNaN(anchorX)) return;
             try {
+                const fullTxt = t.getAttribute('data-full-text');
+                const altTxt = t.getAttribute('data-alt-text');
+                if (fullTxt && altTxt) {
+                    t.textContent = fullTxt;
+                    t.removeAttribute('transform');
+                    const fullScaledW = t.getComputedTextLength() * baseSx;
+                    t.textContent = fullScaledW > maxW ? altTxt : fullTxt;
+                }
                 const realW = t.getComputedTextLength();
                 const scaledW = realW * baseSx;
                 const sx = scaledW > maxW && realW > 0 ? maxW / realW : baseSx;

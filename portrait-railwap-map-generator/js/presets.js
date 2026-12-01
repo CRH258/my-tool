@@ -102,6 +102,9 @@
                 special: {
                     intercityTerminal: Boolean(s.nr),
                     noServiceType: s.noServiceType || null,
+                    ...(s.showInDest ? { showInDest: true } : {}),
+                    ...(s.promptToCity ? { promptToCity: true } : {}),
+                    ...(Array.isArray(s.toCityDirs) && s.toCityDirs.length ? { toCityDirs: s.toCityDirs.slice() } : {}),
                 },
                 facility: s.facility || '',
                 transfer: {
@@ -118,11 +121,12 @@
         return list;
     }
 
-    const line = (id, zh, en, color, facility, noTick = false) => ({
+    const line = (id, zh, en, color, facility, noTick = false, showInDest = false) => ({
         theme: ['custom', id, color, '#ffffff'],
         name: [zh, en],
         ...(facility ? { facility } : {}),
         ...(noTick ? { noTick: true } : {}),
+        ...(showInDest ? { showInDest: true } : {}),
     });
 
     const PRESET_SHING_WU = {
@@ -784,7 +788,7 @@
             {
                 zh: '欣澳',
                 en: 'Sunny Bay',
-                groups: [{ lines: [line('drl', '迪士尼綫', 'Disneyland Resort Line', '#f173ac', 'disney')] }],
+                groups: [{ lines: [line('drl', '迪士尼綫', 'Disneyland Resort Line', '#f173ac', 'disney', false, true)] }],
             },
             {
                 zh: '青衣',
@@ -832,6 +836,83 @@
         ]),
     };
 
+    const PRESET_AIRPORT_EXPRESS = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['機場快綫', 'Airport Express'],
+        theme: ['hongkong', 'ael', '#00888a', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            {
+                id: 'stn_01',
+                zh: '博覽館',
+                en: 'AsiaWorld-Expo',
+                promptToCity: true,
+                toCityDirs: ['stn_05'],
+            },
+            {
+                id: 'stn_02',
+                zh: '機場',
+                en: 'Airport',
+                showInDest: true,
+                promptToCity: true,
+                toCityDirs: ['stn_05'],
+                groups: [{ lines: [line('air', '', '', '#123254', 'airport', true)] }],
+            },
+            {
+                id: 'stn_03',
+                zh: '青衣',
+                en: 'Tsing Yi',
+                promptToCity: true,
+                toCityDirs: ['stn_05'],
+                groups: [{ lines: [line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e')] }],
+            },
+            {
+                id: 'stn_04',
+                zh: '九龍',
+                en: 'Kowloon',
+                paid_area: false,
+                groups: [
+                    { lines: [line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e')] },
+                    {
+                        name: ['香港西九龍', 'Hong Kong West Kowloon'],
+                        lines: [line('hsr', '高速鐵路', 'High Speed Rail', '#9d968d', 'hsr')],
+                    },
+                ],
+            },
+            {
+                id: 'stn_05',
+                zh: '香港',
+                en: 'Hong Kong',
+                paid_area: true,
+                groups: [
+                    { lines: [line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e')] },
+                    {
+                        name: ['中環', 'Central'],
+                        lines: [
+                            line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a'),
+                            line('isl', '港島綫', 'Island Line', '#007dc5'),
+                        ],
+                    },
+                ],
+            },
+        ]),
+    };
+
     global.VRMG_PRESETS = {
         DEFAULT_ICON_SVGS,
         DEFAULT_ARROW_SVGS,
@@ -845,6 +926,7 @@
         PRESET_TKL_NORTHPOINT,
         PRESET_DISNEYLAND,
         PRESET_TUNG_CHUNG,
+        PRESET_AIRPORT_EXPRESS,
         buildLinearStnList,
     };
 })(window);

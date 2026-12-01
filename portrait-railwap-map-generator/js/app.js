@@ -31,6 +31,7 @@
         tkl_northpoint: global.VRMG_PRESETS.PRESET_TKL_NORTHPOINT,
         disneyland: global.VRMG_PRESETS.PRESET_DISNEYLAND,
         tungchung: global.VRMG_PRESETS.PRESET_TUNG_CHUNG,
+        ael: global.VRMG_PRESETS.PRESET_AIRPORT_EXPRESS,
     });
 
     const $ = sel => document.querySelector(sel);
@@ -397,8 +398,10 @@
         const wrap = document.createElement('div');
         wrap.className = 'canvas-svg-wrap';
         wrap.appendChild(svg);
+        card.appendChild(wrap);
+        container.appendChild(card);
 
-        // Fit header & top-left line name using exact live SVG text metrics
+        // Fit header & top-left line name using exact live SVG text metrics (after DOM attachment)
         global.VRMG_RENDERER.applyExactTextFits(svg);
         if (document.fonts?.ready) {
             document.fonts.ready.then(() => global.VRMG_RENDERER.applyExactTextFits(svg));
@@ -437,9 +440,6 @@
                 showToast(nextDir === 'l' ? '已倒轉為反向行駛' : '已切換為正向行駛');
             });
         });
-
-        card.appendChild(wrap);
-        container.appendChild(card);
     }
 
     function applyZoom() {
@@ -509,6 +509,10 @@
         const direct = st.transfer?.groups?.[0]?.lines || [];
         const osi = st.transfer?.groups?.[1] || null;
         const isCurrent = state.param.current_stn_idx === id;
+        const routes = global.VRMG_GRAPH.getRoutes(state.param.stn_list);
+        const termStations = global.VRMG_GRAPH.getTerminalStations(state.param.stn_list, routes);
+        const promptToCity = Boolean(st.special?.promptToCity);
+        const toCityDirs = Array.isArray(st.special?.toCityDirs) ? st.special.toCityDirs : [];
 
         ed.innerHTML = `
             <div class="row-2">
@@ -521,8 +525,30 @@
             </div>
             <div class="row-actions">
                 <label class="inline-chk"><input type="checkbox" id="ed-stn-nr" ${st.special?.intercityTerminal ? 'checked' : ''} /> 城際鐵路站 (NR)</label>
+                <label class="inline-chk"><input type="checkbox" id="ed-stn-show-dest" ${st.special?.showInDest ? 'checked' : ''} /> 方向指示獨立顯示</label>
                 <button type="button" id="btn-set-cur" class="btn-sm ${isCurrent ? 'btn-accent' : ''}">${isCurrent ? '已設為當前站' : '設為當前站'}</button>
             </div>
+            <div class="row-actions">
+                <label class="inline-chk"><input type="checkbox" id="ed-stn-prompt-city" ${promptToCity ? 'checked' : ''} /> 提示旅客前往市區</label>
+            </div>
+            ${promptToCity ? `
+                <div class="sub-card" id="city-dirs-box">
+                    <div class="sub-head">
+                        <span>往邊個方向係「往市區」（可多選）</span>
+                        ${termStations.length ? '<button type="button" id="btn-apply-city-dirs" class="btn-xs" title="同步套用至其他已剔選「提示前往市區」嘅車站">套用至同組站</button>' : ''}
+                    </div>
+                    <div class="stn-chips" style="max-height:none;margin-top:6px;">
+                        ${termStations.map(t => {
+                            const checked = toCityDirs.includes(t.id);
+                            const isSelf = t.id === id;
+                            return `<label class="inline-chk stn-chip ${checked ? 'active' : ''}" style="cursor:${isSelf ? 'not-allowed' : 'pointer'};${isSelf ? 'opacity:0.45;' : ''}">
+                                <input type="checkbox" class="ed-city-dir" value="${escapeAttr(t.id)}" ${checked ? 'checked' : ''} ${isSelf ? 'disabled' : ''} />
+                                <span>往 ${escapeAttr(t.zh)} 方向</span>
+                            </label>`;
+                        }).join('')}
+                    </div>
+                </div>
+            ` : ''}
             <div class="row-actions">
                 <button type="button" id="btn-stn-up" class="btn-sm">↑ 上移</button>
                 <button type="button" id="btn-stn-down" class="btn-sm">↓ 下移</button>
@@ -572,11 +598,60 @@
             if (sz || se) st.localisedSecondaryName = { zh: sz, en: se };
             else delete st.localisedSecondaryName;
             st.special.intercityTerminal = $('#ed-stn-nr').checked;
+            if ($('#ed-stn-show-dest').checked) st.special.showInDest = true;
+            else delete st.special.showInDest;
+
+            const wasPrompt = Boolean(st.special.promptToCity);
+            const nowPrompt = $('#ed-stn-prompt-city').checked;
+            if (nowPrompt) {
+                st.special.promptToCity = true;
+                if (!wasPrompt && (!Array.isArray(st.special.toCityDirs) || st.special.toCityDirs.length === 0)) {
+                    const existing = Object.values(state.param.stn_list).find(
+                        s => s?.special?.promptToCity && Array.isArray(s.special.toCityDirs) && s.special.toCityDirs.length > 0
+                    );
+                    const inherited = existing ? existing.special.toCityDirs.filter(tid => tid !== id) : [];
+                    if (inherited.length) {
+                        st.special.toCityDirs = inherited;
+                    } else {
+                        const nonSelfTerms = termStations.filter(t => t.id !== id);
+                        if (nonSelfTerms.length) st.special.toCityDirs = [nonSelfTerms[nonSelfTerms.length - 1].id];
+                    }
+                }
+            } else {
+                delete st.special.promptToCity;
+                delete st.special.toCityDirs;
+            }
             setParam(state.param);
         };
-        ['#ed-stn-zh', '#ed-stn-en', '#ed-stn-sec-zh', '#ed-stn-sec-en', '#ed-stn-nr'].forEach(sel => {
+        ['#ed-stn-zh', '#ed-stn-en', '#ed-stn-sec-zh', '#ed-stn-sec-en', '#ed-stn-nr', '#ed-stn-show-dest', '#ed-stn-prompt-city'].forEach(sel => {
             $(sel).addEventListener('change', commitStation);
         });
+        if (promptToCity) {
+            $$('.ed-city-dir').forEach(cb => {
+                cb.onchange = () => {
+                    const nextDirs = $$('.ed-city-dir:checked').map(el => el.value);
+                    if (nextDirs.length) st.special.toCityDirs = nextDirs;
+                    else delete st.special.toCityDirs;
+                    setParam(state.param);
+                };
+            });
+            const btnSyncCity = $('#btn-apply-city-dirs');
+            if (btnSyncCity) {
+                btnSyncCity.onclick = () => {
+                    const baseDirs = st.special.toCityDirs || [];
+                    Object.keys(state.param.stn_list).forEach(sid => {
+                        if (sid === 'linestart' || sid === 'lineend' || sid === id) return;
+                        const s = state.param.stn_list[sid];
+                        if (!s?.special?.promptToCity) return;
+                        const filtered = baseDirs.filter(tid => tid !== sid);
+                        if (filtered.length) s.special.toCityDirs = filtered;
+                        else delete s.special.toCityDirs;
+                    });
+                    setParam(state.param);
+                    showToast('已同步「往市區」方向至各相關車站');
+                };
+            }
+        }
 
         $('#btn-set-cur').onclick = () => {
             state.param.current_stn_idx = isCurrent ? '' : id;
@@ -814,7 +889,10 @@
                 </div>
                 <div class="tr-fields" style="margin-top:4px;">
                     <select class="tr-icon">${iconOpts}</select>
+                </div>
+                <div class="row-actions" style="margin-top:2px;">
                     <label class="inline-chk"><input type="checkbox" class="tr-notick" ${ln.noTick ? 'checked' : ''} /> 隱藏色條（僅圖示）</label>
+                    <label class="inline-chk"><input type="checkbox" class="tr-show-dest" ${ln.showInDest ? 'checked' : ''} /> 須在方向指示單獨顯示</label>
                 </div>
             `;
             row.querySelector('.tr-icon').value = ln.facility || '';
@@ -847,6 +925,11 @@
             row.querySelector('.tr-notick').onchange = e => {
                 if (e.target.checked) ln.noTick = true;
                 else delete ln.noTick;
+                setParam(state.param);
+            };
+            row.querySelector('.tr-show-dest').onchange = e => {
+                if (e.target.checked) ln.showInDest = true;
+                else delete ln.showInDest;
                 setParam(state.param);
             };
             row.querySelector('.tr-del').onclick = () => {

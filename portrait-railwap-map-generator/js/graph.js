@@ -48,6 +48,7 @@
             name: [zh, en],
             ...(facility ? { facility: String(facility) } : {}),
             ...(raw.noTick ? { noTick: true } : {}),
+            ...(raw.showInDest ? { showInDest: true } : {}),
         };
     }
 
@@ -98,6 +99,10 @@
                 raw.facility === 'intercity'
         );
 
+        const toCityDirs = Array.isArray(raw.special?.toCityDirs)
+            ? [...new Set(raw.special.toCityDirs.map(String).filter(Boolean))]
+            : [];
+
         return {
             localisedName: loc,
             ...(secLoc && (secLoc.zh || secLoc.en) ? { localisedSecondaryName: secLoc } : {}),
@@ -107,6 +112,9 @@
             special: {
                 intercityTerminal: isNr,
                 noServiceType: raw.special?.noServiceType || raw.noServiceType || null,
+                ...(raw.special?.showInDest ? { showInDest: true } : {}),
+                ...(raw.special?.promptToCity ? { promptToCity: true } : {}),
+                ...(toCityDirs.length ? { toCityDirs } : {}),
             },
             facility: raw.facility && raw.facility !== 'nr' ? String(raw.facility) : '',
             transfer: {
@@ -424,41 +432,182 @@
         return res;
     }
 
+    function getTerminalStations(stnList, routes) {
+        const termIds = [];
+        const seen = new Set();
+        (routes || []).forEach(r => {
+            const clean = r.filter(id => id !== 'linestart' && id !== 'lineend');
+            if (!clean.length) return;
+            [clean[0], clean[clean.length - 1]].forEach(id => {
+                if (id && stnList[id] && !seen.has(id)) {
+                    seen.add(id);
+                    termIds.push(id);
+                }
+            });
+        });
+        return termIds.map(id => ({
+            id,
+            zh: (stnList[id].localisedName?.zh || id).replaceAll('\\', ''),
+            en: (stnList[id].localisedName?.en || id).replaceAll('\\', ' '),
+        }));
+    }
+
     /**
-     * Ported from RMG destination-mtr.tsx: derive terminal station(s) along travel direction or both ends.
+     * Ported from RMG destination-mtr.tsx & extended for:
+     * - Per-station "to City" directional range overrides (multi-terminal)
+     * - Per-station "show in destination" important waypoints (e.g. Airport, strictly excluding current & terminals)
+     * - Per-transfer-line "show in destination" special spurs (always appended last with 及 / and / &)
      */
     function computeDestinations(stnList, routes, currentStationId, direction, destScope = 'direction') {
         const validRoutes = currentStationId ? routes.filter(r => r.includes(currentStationId)) : routes;
-        let termIds = [];
+        const termIds = [];
+        const termSet = new Set();
+        const viaIds = [];
+        const seenViaIds = new Set();
+        const specialLines = [];
+        const seenLineKeys = new Set();
+
+        const collectRay = rayIds => {
+            rayIds.forEach(sid => {
+                if (!sid || sid === currentStationId) return;
+                const st = stnList[sid];
+                if (!st) return;
+                if (st.special?.showInDest && !seenViaIds.has(sid)) {
+                    seenViaIds.add(sid);
+                    viaIds.push(sid);
+                }
+                const groups = st.transfer?.groups || [];
+                groups.forEach(g => {
+                    (g.lines || []).forEach(ln => {
+                        if (!ln?.showInDest) return;
+                        const lZh = (ln.name?.[0] || '').replaceAll('\\', '').trim();
+                        const lEn = (ln.name?.[1] || '').replaceAll('\\', ' ').trim();
+                        if (!lZh && !lEn) return;
+                        const key = `${lZh}|${lEn}`.toLowerCase();
+                        if (!seenLineKeys.has(key)) {
+                            seenLineKeys.add(key);
+                            specialLines.push({ zh: lZh || lEn, en: lEn || lZh });
+                        }
+                    });
+                });
+            });
+        };
+
         if (destScope === 'all' || direction === 'none') {
-            const ends = new Set();
-            routes.forEach(r => {
+            (destScope === 'all' ? routes : validRoutes).forEach(r => {
                 const clean = r.filter(id => id !== 'linestart' && id !== 'lineend');
-                if (clean.length > 0) {
-                    ends.add(clean[0]);
-                    ends.add(clean[clean.length - 1]);
+                if (!clean.length) return;
+                [clean[0], clean[clean.length - 1]].forEach(tid => {
+                    if (tid && tid !== currentStationId && !termSet.has(tid)) {
+                        termSet.add(tid);
+                        termIds.push(tid);
+                    }
+                });
+                const idxC = currentStationId ? clean.indexOf(currentStationId) : -1;
+                if (idxC >= 0) {
+                    collectRay(clean.slice(0, idxC).reverse());
+                    collectRay(clean.slice(idxC + 1));
+                } else {
+                    collectRay(clean);
                 }
             });
-            termIds = [...ends].filter(id => id && id !== currentStationId);
         } else {
-            termIds = [
-                ...new Set(
-                    validRoutes
-                        .map(r => r.filter(id => id !== 'linestart' && id !== 'lineend'))
-                        .map(r => (direction === 'l' ? r[0] : r[r.length - 1]))
-                        .filter(id => id && id !== currentStationId)
-                ),
-            ];
+            validRoutes.forEach(r => {
+                const clean = r.filter(id => id !== 'linestart' && id !== 'lineend');
+                if (!clean.length) return;
+                const idxC = currentStationId ? clean.indexOf(currentStationId) : -1;
+                const ray =
+                    idxC >= 0
+                        ? direction === 'l'
+                            ? clean.slice(0, idxC).reverse()
+                            : clean.slice(idxC + 1)
+                        : direction === 'l'
+                          ? clean.slice().reverse()
+                          : clean.slice();
+                if (!ray.length) return;
+                const tid = ray[ray.length - 1];
+                if (tid && tid !== currentStationId && !termSet.has(tid)) {
+                    termSet.add(tid);
+                    termIds.push(tid);
+                }
+                collectRay(ray);
+            });
         }
+
         if (termIds.length === 0) {
-            return { isTerminal: true, zh: '終點站', en: 'Terminal', ids: [] };
+            return { isTerminal: true, zh: '終點站', en: 'Terminal', enShort: 'Terminal', ids: [] };
         }
-        const zh = termIds.map(id => stnList[id]?.localisedName?.zh || id).join('/');
-        const en = termIds
-            .map(id => stnList[id]?.localisedName?.en || id)
-            .join('/')
-            .replaceAll('\\', ' ');
-        return { isTerminal: false, zh: `往${zh}`, en: `to ${en}`, ids: termIds };
+
+        const curSt = currentStationId ? stnList[currentStationId] : null;
+        const toCitySet =
+            curSt?.special?.promptToCity && Array.isArray(curSt.special.toCityDirs)
+                ? new Set(curSt.special.toCityDirs)
+                : null;
+
+        const termParts = [];
+        const seenTermKeys = new Set();
+        termIds.forEach(tid => {
+            const isCity = Boolean(toCitySet && toCitySet.has(tid));
+            const key = isCity ? '__CITY__' : `id:${tid}`;
+            if (seenTermKeys.has(key)) return;
+            seenTermKeys.add(key);
+            if (isCity) {
+                termParts.push({ zh: '市區', en: 'City' });
+            } else {
+                const st = stnList[tid];
+                termParts.push({
+                    zh: (st?.localisedName?.zh || tid).replaceAll('\\', ''),
+                    en: (st?.localisedName?.en || tid).replaceAll('\\', ' '),
+                });
+            }
+        });
+
+        // Dedupe important intermediate waypoints against terminals & current station
+        const viaParts = [];
+        const seenNameKeys = new Set(termParts.map(t => `${t.zh}|${t.en}`.toLowerCase()));
+        viaIds.forEach(sid => {
+            if (sid === currentStationId || termSet.has(sid)) return;
+            const st = stnList[sid];
+            const vZh = (st?.localisedName?.zh || sid).replaceAll('\\', '');
+            const vEn = (st?.localisedName?.en || sid).replaceAll('\\', ' ');
+            const nKey = `${vZh}|${vEn}`.toLowerCase();
+            if (seenNameKeys.has(nKey)) return;
+            seenNameKeys.add(nKey);
+            viaParts.push({ zh: vZh, en: vEn });
+        });
+
+        const uniqueSpecials = specialLines.filter(sp => {
+            const key = `${sp.zh}|${sp.en}`.toLowerCase();
+            if (seenNameKeys.has(key)) return false;
+            seenNameKeys.add(key);
+            return true;
+        });
+
+        const termGroup = termParts.length
+            ? { zh: termParts.map(t => t.zh).join('/'), en: termParts.map(t => t.en).join('/') }
+            : null;
+        const items = [...viaParts, ...(termGroup ? [termGroup] : []), ...uniqueSpecials];
+
+        const formatList = (arr, zhSep, enSep) => {
+            if (arr.length === 1) return { zh: arr[0].zh, en: arr[0].en };
+            const headZh = arr.slice(0, -1).map(x => x.zh).join('、');
+            const headEn = arr.slice(0, -1).map(x => x.en).join(', ');
+            const tail = arr[arr.length - 1];
+            return {
+                zh: `${headZh}${zhSep}${tail.zh}`,
+                en: `${headEn}${enSep}${tail.en}`,
+            };
+        };
+
+        const longFmt = formatList(items, '及', ' and ');
+        const shortFmt = formatList(items, '及', ' & ');
+        return {
+            isTerminal: false,
+            zh: `往${longFmt.zh}`,
+            en: `to ${longFmt.en}`,
+            enShort: `to ${shortFmt.en}`,
+            ids: termIds,
+        };
     }
 
     function normalizeHexColor(c) {
@@ -547,6 +696,7 @@
         getRoutes,
         getOrderedStations,
         getStnState,
+        getTerminalStations,
         computeDestinations,
         computeEffectiveTransfers,
         cloneDeep,
