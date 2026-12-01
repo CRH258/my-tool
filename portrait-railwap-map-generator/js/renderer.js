@@ -1301,9 +1301,12 @@
         }
 
         const isNr = Boolean(stnData.special?.intercityTerminal);
+        const useCurrentKcr = isKcr && isCurrent;
+        // No directional arrow inside the current station ring when travel direction is 'none' (無／全線亮色).
+        const showKcrCurrentArrow = useCurrentKcr && param.direction !== 'none';
         if (stnPos.isHorizontalFork) {
             const forkSpan = stnPos.forkCapSpan ?? 52 * s;
-            const forkStroke = isKcr && isCurrent ? KCR_COLORS.CURRENT_RING : circleStrokeInk;
+            const forkStroke = useCurrentKcr ? KCR_COLORS.CURRENT_RING : circleStrokeInk;
             stnG.appendChild(
                 el('rect', {
                     x: stnPos.x - r,
@@ -1317,11 +1320,10 @@
                     'stroke-width': strokeW,
                 })
             );
-            if (isKcr && isCurrent) {
+            if (showKcrCurrentArrow) {
                 stnG.appendChild(createKcrChevronArrow(stnPos.x, stnPos.y, 44 * s, travelAngleDeg, KCR_COLORS.CURRENT_ARROW));
             }
         } else if (hasCapsule) {
-            const useCurrentKcr = isKcr && isCurrent;
             const activeStroke = useCurrentKcr ? KCR_COLORS.CURRENT_RING : circleStrokeInk;
             const nrSolid = isNr && !useCurrentKcr;
             stnG.appendChild(
@@ -1339,11 +1341,10 @@
             );
             if (nrSolid) {
                 stnG.appendChild(createNRLogo(stnPos.x, stnPos.y, (isKcr ? 44 : 50) * s, isKcr ? getContrastInk(circleStrokeInk) : COLORS.WHITE));
-            } else if (useCurrentKcr) {
+            } else if (showKcrCurrentArrow) {
                 stnG.appendChild(createKcrChevronArrow(stnPos.x, stnPos.y, 54 * s, travelAngleDeg, KCR_COLORS.CURRENT_ARROW));
             }
         } else {
-            const useCurrentKcr = isKcr && isCurrent;
             const activeR = useCurrentKcr ? curR : r;
             const activeStrokeW = useCurrentKcr ? curStrokeW : strokeW;
             const activeStroke = useCurrentKcr ? KCR_COLORS.CURRENT_RING : circleStrokeInk;
@@ -1360,7 +1361,7 @@
             );
             if (nrSolid) {
                 stnG.appendChild(createNRLogo(stnPos.x, stnPos.y, (isKcr ? 46 : 48) * s, isKcr ? getContrastInk(circleStrokeInk) : COLORS.WHITE));
-            } else if (useCurrentKcr) {
+            } else if (showKcrCurrentArrow) {
                 stnG.appendChild(createKcrChevronArrow(stnPos.x, stnPos.y, 72 * s, travelAngleDeg, KCR_COLORS.CURRENT_ARROW));
             }
         }
@@ -1685,6 +1686,7 @@
      * (0, ±45, ±90, ±135, 180 deg) following exact track tangents (including KCR 45-deg fork legs & U-arch).
      */
     function computeStationTravelAngles(routes, layout, direction) {
+        if (direction === 'none') return {};
         const angles = {};
         const step = direction === 'l' ? -1 : 1;
         const stations = layout.stations || {};
