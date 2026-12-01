@@ -1384,8 +1384,8 @@
         const pillMode = isKcr ? 'none' : param.layout?.currentPillRadius || '0';
         const showCurrentPill = !isKcr && isCurrent;
         const pillPushSide = showCurrentPill && pillMode === 'pill' && (nameSide === 'left' || nameSide === 'right') ? 44 * s : 0;
-        const padX = pillMode === 'pill' ? 58 * s : 16 * s;
-        const padY = pillMode === 'pill' ? 14 * s : 10 * s;
+        const padX = pillMode === 'pill' ? 58 * s : 10 * s;
+        const padY = pillMode === 'pill' ? 14 * s : 5 * s;
         const pillRx = pillMode === '0' ? 0 : pillMode === 'pill' ? 60 * s : 12 * s;
 
         const activeROut = (isKcr && isCurrent && !hasCapsule && !stnPos.isHorizontalFork)
@@ -1404,7 +1404,7 @@
         } else if (nameSide === 'bottom') {
             anchor = 'middle';
             nameX = stnPos.x;
-            const bottomOffset = showCurrentPill ? (pillMode === 'pill' ? 73 : 68) : (enlargeCurrent ? 72 : 59);
+            const bottomOffset = showCurrentPill ? (pillMode === 'pill' ? 73 : 63) : (enlargeCurrent ? 72 : 59);
             nameY = stnPos.y + activeROut * s + bottomOffset * s;
         }
 
@@ -1664,8 +1664,8 @@
                 const stnGroup = wrap.parentElement;
                 const pill = stnGroup?.querySelector('.vrmg-current-pill');
                 if (pill) {
-                    const padX = Number(wrap.getAttribute('data-pad-x') || 16);
-                    const padY = Number(wrap.getAttribute('data-pad-y') || 10);
+                    const padX = Number(wrap.getAttribute('data-pad-x') || 10);
+                    const padY = Number(wrap.getAttribute('data-pad-y') || 5);
                     const pillW = bbox.width + padX * 2;
                     const pillH = bbox.height + padY * 2;
                     pill.setAttribute('x', (bbox.x - padX).toFixed(2));
