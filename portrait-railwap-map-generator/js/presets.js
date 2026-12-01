@@ -868,10 +868,10 @@
                 id: 'stn_02',
                 zh: '機場',
                 en: 'Airport',
+                facility: 'airport',
                 showInDest: true,
                 promptToCity: true,
                 toCityDirs: ['stn_05'],
-                groups: [{ lines: [line('air', '', '', '#123254', 'airport', true)] }],
             },
             {
                 id: 'stn_03',

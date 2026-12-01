@@ -514,6 +514,8 @@
         const promptToCity = Boolean(st.special?.promptToCity);
         const toCityDirs = Array.isArray(st.special?.toCityDirs) ? st.special.toCityDirs : [];
 
+        const iconOpts = buildIconOptionsHtml();
+        const stnFacOpts = buildIconOptionsHtml();
         ed.innerHTML = `
             <div class="row-2">
                 <label>中文站名<input type="text" id="ed-stn-zh" value="${escapeAttr(st.localisedName.zh)}" /></label>
@@ -523,12 +525,15 @@
                 <label>中文副名（可選）<input type="text" id="ed-stn-sec-zh" placeholder="如：（只限賽馬日）" value="${escapeAttr(st.localisedSecondaryName?.zh || '')}" /></label>
                 <label>英文副名（可選）<input type="text" id="ed-stn-sec-en" placeholder="如：(Racing Day Only)" value="${escapeAttr(st.localisedSecondaryName?.en || '')}" /></label>
             </div>
+            <div class="row-2">
+                <label>車站圖示（顯示於站名外側）<select id="ed-stn-facility">${stnFacOpts}</select></label>
+                <div style="display:flex;align-items:flex-end;">
+                    <button type="button" id="btn-set-cur" class="btn-sm ${isCurrent ? 'btn-accent' : ''}" style="width:100%;">${isCurrent ? '已設為當前站' : '設為當前站'}</button>
+                </div>
+            </div>
             <div class="row-actions">
                 <label class="inline-chk"><input type="checkbox" id="ed-stn-nr" ${st.special?.intercityTerminal ? 'checked' : ''} /> 城際鐵路站 (NR)</label>
                 <label class="inline-chk"><input type="checkbox" id="ed-stn-show-dest" ${st.special?.showInDest ? 'checked' : ''} /> 方向指示獨立顯示</label>
-                <button type="button" id="btn-set-cur" class="btn-sm ${isCurrent ? 'btn-accent' : ''}">${isCurrent ? '已設為當前站' : '設為當前站'}</button>
-            </div>
-            <div class="row-actions">
                 <label class="inline-chk"><input type="checkbox" id="ed-stn-prompt-city" ${promptToCity ? 'checked' : ''} /> 提示旅客前往市區</label>
             </div>
             ${promptToCity ? `
@@ -590,6 +595,7 @@
             </div>
         `;
 
+        $('#ed-stn-facility').value = st.facility || '';
         const commitStation = () => {
             st.localisedName.zh = $('#ed-stn-zh').value;
             st.localisedName.en = $('#ed-stn-en').value;
@@ -597,6 +603,7 @@
             const se = $('#ed-stn-sec-en').value.trim();
             if (sz || se) st.localisedSecondaryName = { zh: sz, en: se };
             else delete st.localisedSecondaryName;
+            st.facility = $('#ed-stn-facility').value || '';
             st.special.intercityTerminal = $('#ed-stn-nr').checked;
             if ($('#ed-stn-show-dest').checked) st.special.showInDest = true;
             else delete st.special.showInDest;
@@ -623,7 +630,7 @@
             }
             setParam(state.param);
         };
-        ['#ed-stn-zh', '#ed-stn-en', '#ed-stn-sec-zh', '#ed-stn-sec-en', '#ed-stn-nr', '#ed-stn-show-dest', '#ed-stn-prompt-city'].forEach(sel => {
+        ['#ed-stn-zh', '#ed-stn-en', '#ed-stn-sec-zh', '#ed-stn-sec-en', '#ed-stn-facility', '#ed-stn-nr', '#ed-stn-show-dest', '#ed-stn-prompt-city'].forEach(sel => {
             $(sel).addEventListener('change', commitStation);
         });
         if (promptToCity) {
@@ -848,10 +855,8 @@
         });
     }
 
-    function renderTransferLinesEditor(containerSel, linesArr, isOsi) {
-        const box = $(containerSel);
-        box.innerHTML = '';
-        const iconOpts = [
+    function buildIconOptionsHtml() {
+        return [
             ['', '無圖示'],
             ['hsr', '高鐵 (hsr)'],
             ['railway', '國鐵 (railway)'],
@@ -868,6 +873,12 @@
         ]
             .map(([v, l]) => `<option value="${v}">${l}</option>`)
             .join('');
+    }
+
+    function renderTransferLinesEditor(containerSel, linesArr, isOsi) {
+        const box = $(containerSel);
+        box.innerHTML = '';
+        const iconOpts = buildIconOptionsHtml();
 
         linesArr.forEach((ln, idx) => {
             const row = document.createElement('div');

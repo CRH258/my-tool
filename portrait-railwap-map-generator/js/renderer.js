@@ -839,7 +839,7 @@
     function renderTickGroup(lines, side, baseX, baseY, s, isPassed, iconSideMode, assets, zhFont, styleSystem = 'mtr') {
         const isKcr = styleSystem === 'kcrc';
         const metrics = global.VRMG_LAYOUT.getStyleMetrics(styleSystem);
-        const g = el('g');
+        const g = el('g', { class: 'vrmg-tr-stack' });
         // In KCRC mode passed elements render at full color/opacity inside one unified <g opacity="0.5"> composite layer
         const useGrey = !isKcr && isPassed;
         const inkColor = isKcr ? KCR_COLORS.TEXT_FUTURE : useGrey ? COLORS.GREY : COLORS.DARK;
@@ -847,8 +847,10 @@
         const tickCapR = tickW / 2;
         const tickExtent = metrics.TICK_EXTENT * s;
         const rOut = metrics.R_OUT * s;
-        const iconW = (metrics.ICON_W || metrics.ICON_SIZE) * s;
-        const iconH = (metrics.ICON_H || metrics.ICON_SIZE) * s;
+        const baseIconW = (metrics.ICON_W || metrics.ICON_SIZE) * s;
+        const baseIconH = (metrics.ICON_H || metrics.ICON_SIZE) * s;
+        // MTR optional transfer icons default to +20% (1.2x), shrinking cleanly down to 1.0x if adjacent collision occurs.
+        const initOptScale = isKcr ? 1 : 1.2;
         const zhSize = 35 * s;
         const enSize = 20 * s;
         const isMtrSung = !isKcr && zhFont === 'mtrsung';
@@ -865,6 +867,9 @@
             const iconUrl = isKcr
                 ? buildKcrBadgeDataUrl(ln.facility, lineHex, assets?.icons)
                 : resolveIconDataUrl(ln.facility, inkColor, assets?.icons);
+            const isOptIcon = Boolean(!isKcr && iconUrl);
+            const iconW = isOptIcon ? baseIconW * initOptScale : baseIconW;
+            const iconH = isOptIcon ? baseIconH * initOptScale : baseIconH;
             const imgOpacity = !isKcr && isPassed ? 0.55 : 1;
 
             if (side === 'top') {
@@ -888,8 +893,21 @@
                 const gapAboveTip = (noTick ? 10 : 16) * s;
                 const tipAnchorY = noTick ? ty - rOut - 10 * s : topTipY;
                 const labelY = tipAnchorY - gapAboveTip;
+                const itemG = el('g', {
+                    class: 'vrmg-tr-item',
+                    ...(isOptIcon
+                        ? {
+                              'data-opt-icon': '1',
+                              'data-side': 'top',
+                              'data-dir': '0',
+                              'data-base-w': baseIconW.toFixed(3),
+                              'data-base-h': baseIconH.toFixed(3),
+                              'data-top-label-y': labelY.toFixed(3),
+                          }
+                        : {}),
+                });
                 if (iconUrl) {
-                    g.appendChild(
+                    itemG.appendChild(
                         el('image', {
                             href: iconUrl,
                             x: baseX - iconW / 2,
@@ -897,6 +915,7 @@
                             width: iconW,
                             height: iconH,
                             opacity: imgOpacity,
+                            ...(isOptIcon ? { class: 'vrmg-tr-opt-icon' } : {}),
                         })
                     );
                 }
@@ -907,30 +926,35 @@
                 const lastZhY = hasEn ? firstEnY - zhToEn : textBottomY - zhSize * 0.44;
 
                 zhParts.forEach((t, j) => {
-                    g.appendChild(
+                    const yPos = lastZhY - (zhParts.length - 1 - j) * zhStep;
+                    itemG.appendChild(
                         textNode(t, {
                             x: baseX,
-                            y: lastZhY - (zhParts.length - 1 - j) * zhStep,
+                            y: yPos,
                             fill: inkColor,
                             'font-size': zhSize,
                             'text-anchor': 'middle',
-                            class: 'vrmg-zh',
+                            class: isOptIcon ? 'vrmg-zh vrmg-tr-opt-text' : 'vrmg-zh',
+                            ...(isOptIcon ? { 'data-orig-y': yPos.toFixed(3) } : {}),
                             ...(isMtrSung ? { transform: `translate(${baseX},0)scale(0.9,1)translate(${-baseX},0)` } : {}),
                         })
                     );
                 });
                 enParts.forEach((t, j) => {
-                    g.appendChild(
+                    const yPos = lastEnY - (enParts.length - 1 - j) * enStep;
+                    itemG.appendChild(
                         textNode(t, {
                             x: baseX,
-                            y: lastEnY - (enParts.length - 1 - j) * enStep,
+                            y: yPos,
                             fill: inkColor,
                             'font-size': enSize,
                             'text-anchor': 'middle',
-                            class: 'vrmg-en',
+                            class: isOptIcon ? 'vrmg-en vrmg-tr-opt-text' : 'vrmg-en',
+                            ...(isOptIcon ? { 'data-orig-y': yPos.toFixed(3) } : {}),
                         })
                     );
                 });
+                g.appendChild(itemG);
                 return;
             }
 
@@ -954,17 +978,38 @@
             }
 
             const gapAfterTick = (noTick ? 10 : 16) * s;
-            let textStartX = tickOuterX + dir * gapAfterTick;
+            const anchorX = tickOuterX + dir * gapAfterTick;
+            let textStartX = anchorX;
 
             const zhMaxW = Math.max(...zhParts.map(p => approxTextWidth(p, zhSize))) * zhScaleX;
             const enMaxW = Math.max(...enParts.map(p => approxTextWidth(p, enSize)));
             const maxLabelW = Math.max(zhMaxW, enMaxW);
+            const iconGap = 14 * s;
+
+            const itemG = el('g', {
+                class: 'vrmg-tr-item',
+                ...(isOptIcon
+                    ? {
+                          'data-opt-icon': '1',
+                          'data-side': side,
+                          'data-dir': String(dir),
+                          'data-icon-mode': iconSideMode || 'between',
+                          'data-base-w': baseIconW.toFixed(3),
+                          'data-base-h': baseIconH.toFixed(3),
+                          'data-gap': iconGap.toFixed(3),
+                          'data-anchor-x': anchorX.toFixed(3),
+                          'data-ty': ty.toFixed(3),
+                          'data-label-w': maxLabelW.toFixed(3),
+                          'data-is-mtrsung': isMtrSung ? '1' : '0',
+                      }
+                    : {}),
+            });
 
             if (iconUrl) {
                 if (iconSideMode === 'outer') {
                     const iconX =
-                        dir > 0 ? textStartX + maxLabelW + 14 * s : textStartX - maxLabelW - 14 * s - iconW;
-                    g.appendChild(
+                        dir > 0 ? textStartX + maxLabelW + iconGap : textStartX - maxLabelW - iconGap - iconW;
+                    itemG.appendChild(
                         el('image', {
                             href: iconUrl,
                             x: iconX,
@@ -972,11 +1017,12 @@
                             width: iconW,
                             height: iconH,
                             opacity: imgOpacity,
+                            ...(isOptIcon ? { class: 'vrmg-tr-opt-icon' } : {}),
                         })
                     );
                 } else {
                     const iconX = dir > 0 ? textStartX : textStartX - iconW;
-                    g.appendChild(
+                    itemG.appendChild(
                         el('image', {
                             href: iconUrl,
                             x: iconX,
@@ -984,9 +1030,10 @@
                             width: iconW,
                             height: iconH,
                             opacity: imgOpacity,
+                            ...(isOptIcon ? { class: 'vrmg-tr-opt-icon' } : {}),
                         })
                     );
-                    textStartX += dir * (iconW + 14 * s);
+                    textStartX += dir * (iconW + iconGap);
                 }
             }
 
@@ -999,14 +1046,14 @@
             const firstEnY = firstZhY + (zhParts.length - 1) * zhStep + zhToEn;
 
             zhParts.forEach((txt, j) => {
-                g.appendChild(
+                itemG.appendChild(
                     textNode(txt, {
                         x: textStartX,
                         y: firstZhY + j * zhStep,
                         fill: inkColor,
                         'font-size': zhSize,
                         'text-anchor': anchor,
-                        class: 'vrmg-zh',
+                        class: isOptIcon ? 'vrmg-zh vrmg-tr-opt-text' : 'vrmg-zh',
                         ...(isMtrSung
                             ? { transform: `translate(${textStartX},0)scale(0.9,1)translate(${-textStartX},0)` }
                             : {}),
@@ -1014,17 +1061,18 @@
                 );
             });
             enParts.forEach((txt, j) => {
-                g.appendChild(
+                itemG.appendChild(
                     textNode(txt, {
                         x: textStartX,
                         y: firstEnY + j * enStep,
                         fill: inkColor,
                         'font-size': enSize,
                         'text-anchor': anchor,
-                        class: 'vrmg-en',
+                        class: isOptIcon ? 'vrmg-en vrmg-tr-opt-text' : 'vrmg-en',
                     })
                 );
             });
+            g.appendChild(itemG);
         });
 
         return g;
@@ -1135,7 +1183,8 @@
                 dir = stnPos.tickSide === 'left' ? -1 : 1;
                 placeUp = osiPlaceUp !== undefined ? Boolean(osiPlaceUp) : Boolean(osiGroup.nameAbove);
 
-                const iconW = metrics.ICON_W || metrics.ICON_SIZE;
+                const baseIconW = metrics.ICON_W || metrics.ICON_SIZE;
+                const iconW = isKcr ? baseIconW : baseIconW * 1.2;
                 const hasInnerDirectIcon =
                     param.layout.iconSideMode !== 'outer' &&
                     directLines.some(l => isKcr || Boolean(l.facility));
@@ -1215,6 +1264,7 @@
                         fill: COLORS.WHITE,
                         stroke: osiStrokeInk,
                         'stroke-width': osiStrokeW,
+                        'data-osi-node': '1',
                     })
                 );
             } else {
@@ -1226,6 +1276,7 @@
                         fill: COLORS.WHITE,
                         stroke: osiStrokeInk,
                         'stroke-width': osiStrokeW,
+                        'data-osi-node': '1',
                     })
                 );
             }
@@ -1283,7 +1334,7 @@
                             fill: inkColor,
                             'font-size': 46 * s,
                             'text-anchor': osiAnchor,
-                            class: 'vrmg-zh vrmg-fit-text',
+                            class: 'vrmg-zh vrmg-osi-text vrmg-fit-text',
                             'data-fit-maxw': osiMaxW,
                             'data-fit-x': osiNameX,
                             'data-base-sx': osiBaseSx,
@@ -1297,7 +1348,7 @@
                                 fill: inkColor,
                                 'font-size': 26 * s,
                                 'text-anchor': osiAnchor,
-                                class: 'vrmg-en vrmg-fit-text',
+                                class: 'vrmg-en vrmg-osi-text vrmg-fit-text',
                                 'data-fit-maxw': osiMaxW,
                                 'data-fit-x': osiNameX,
                                 'data-base-sx': osiBaseSx,
@@ -1326,6 +1377,7 @@
                     fill: COLORS.WHITE,
                     stroke: forkStroke,
                     'stroke-width': strokeW,
+                    'data-stn-main': '1',
                 })
             );
             if (showKcrCurrentArrow) {
@@ -1345,6 +1397,7 @@
                     fill: nrSolid ? circleStrokeInk : COLORS.WHITE,
                     stroke: activeStroke,
                     'stroke-width': capStrokeW,
+                    'data-stn-main': '1',
                 })
             );
             if (nrSolid) {
@@ -1365,6 +1418,7 @@
                     fill: nrSolid ? circleStrokeInk : COLORS.WHITE,
                     stroke: activeStroke,
                     'stroke-width': activeStrokeW,
+                    'data-stn-main': '1',
                 })
             );
             if (nrSolid) {
@@ -1462,7 +1516,12 @@
             );
         }
 
-        const edgePad = showCurrentPill ? padX + 18 * s : 28;
+        const stnFacility = stnData.facility || '';
+        const stnIconInk = isKcr ? inkColor : isPassed ? COLORS.GREY : COLORS.DARK;
+        const stnIconUrl = stnFacility ? resolveIconDataUrl(stnFacility, stnIconInk, assets?.icons) : null;
+        const stnIconReserve =
+            stnIconUrl && (nameSide === 'left' || nameSide === 'right') ? zhFontSize + enFontSize + 28 * s : 0;
+        const edgePad = (showCurrentPill ? padX + 18 * s : 28) + stnIconReserve;
         const maxStationEdgeW =
             nameSide === 'left'
                 ? Math.max(120 * s, nameX - edgePad)
@@ -1472,6 +1531,7 @@
 
         const nameWrapAttrs = {
             class: 'vrmg-stn-name-wrap',
+            'data-main-name': '1',
             ...(nameSide !== 'bottom' ? { 'data-target-cy': nameY } : {}),
             ...(showCurrentPill ? { 'data-pad-x': padX, 'data-pad-y': padY } : {}),
         };
@@ -1521,6 +1581,23 @@
         });
 
         stnG.appendChild(nameWrapG);
+
+        if (stnIconUrl) {
+            stnG.appendChild(
+                el('image', {
+                    href: stnIconUrl,
+                    x: nameX,
+                    y: nameY - 50 * s,
+                    width: 100 * s,
+                    height: 100 * s,
+                    class: 'vrmg-stn-facility-icon',
+                    'data-name-side': nameSide,
+                    'data-icon-gap': (18 * s).toFixed(2),
+                    'data-min-size': (48 * s).toFixed(2),
+                    ...(!isKcr && isPassed ? { opacity: '0.55' } : {}),
+                })
+            );
+        }
 
         return stnG;
     }
@@ -1665,6 +1742,7 @@
         }
 
         // Vertically center every station name group on its station circle/capsule using actual rendered getBBox()
+        // and place any outer station facility icon flush with Chinese + English station name height.
         svg.querySelectorAll('.vrmg-stn-name-wrap').forEach(wrap => {
             try {
                 wrap.removeAttribute('transform');
@@ -1677,13 +1755,36 @@
                     wrap.setAttribute('transform', `translate(0,${dy.toFixed(2)})`);
                 }
                 const stnGroup = wrap.parentElement;
-                const pill = stnGroup?.querySelector('.vrmg-current-pill');
+                const isMainName = wrap.getAttribute('data-main-name') === '1';
+                const stnIcon = isMainName ? stnGroup?.querySelector('.vrmg-stn-facility-icon') : null;
+                let shiftX = 0;
+                const padX = Number(wrap.getAttribute('data-pad-x') || 10);
+                const padY = Number(wrap.getAttribute('data-pad-y') || 5);
+                const pill = isMainName ? stnGroup?.querySelector('.vrmg-current-pill') : null;
+
+                if (stnIcon && bbox.height > 0) {
+                    const side = stnIcon.getAttribute('data-name-side') || 'left';
+                    const gap = Number(stnIcon.getAttribute('data-icon-gap') || 18);
+                    const minSz = Number(stnIcon.getAttribute('data-min-size') || 48);
+                    const iconSz = Math.max(minSz, bbox.height);
+                    const iconTopY = bbox.y + dy + (bbox.height - iconSz) / 2;
+                    if (side === 'bottom') {
+                        shiftX = (iconSz + gap) / 2;
+                        wrap.setAttribute('transform', `translate(${shiftX.toFixed(2)},${dy.toFixed(2)})`);
+                    }
+                    const boxLeft = (pill ? bbox.x - padX : bbox.x) + shiftX;
+                    const boxRight = (pill ? bbox.x + bbox.width + padX : bbox.x + bbox.width) + shiftX;
+                    const iconX = side === 'right' ? boxRight + gap : boxLeft - gap - iconSz;
+                    stnIcon.setAttribute('x', iconX.toFixed(2));
+                    stnIcon.setAttribute('y', iconTopY.toFixed(2));
+                    stnIcon.setAttribute('width', iconSz.toFixed(2));
+                    stnIcon.setAttribute('height', iconSz.toFixed(2));
+                }
+
                 if (pill) {
-                    const padX = Number(wrap.getAttribute('data-pad-x') || 10);
-                    const padY = Number(wrap.getAttribute('data-pad-y') || 5);
                     const pillW = bbox.width + padX * 2;
                     const pillH = bbox.height + padY * 2;
-                    pill.setAttribute('x', (bbox.x - padX).toFixed(2));
+                    pill.setAttribute('x', (bbox.x + shiftX - padX).toFixed(2));
                     pill.setAttribute('y', (bbox.y + dy - padY).toFixed(2));
                     pill.setAttribute('width', pillW.toFixed(2));
                     pill.setAttribute('height', pillH.toFixed(2));
@@ -1694,6 +1795,147 @@
                     }
                 }
             } catch (_) {}
+        });
+
+        // Optional MTR transfer icons start at +20% (1.2x) and shrink down to 1.0x if overlapping nearby text/nodes
+        fitOptionalTransferIcons(svg);
+    }
+
+    function getSvgRootBox(rootSvg, elNode, rootInv) {
+        try {
+            const b = elNode.getBBox();
+            if (!b || (b.width === 0 && b.height === 0)) return null;
+            const ctm = elNode.getCTM();
+            if (!ctm || !rootInv) return { x1: b.x, y1: b.y, x2: b.x + b.width, y2: b.y + b.height };
+            const m = rootInv.multiply(ctm);
+            const p1 = new DOMPoint(b.x, b.y).matrixTransform(m);
+            const p2 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
+            return {
+                x1: Math.min(p1.x, p2.x),
+                y1: Math.min(p1.y, p2.y),
+                x2: Math.max(p1.x, p2.x),
+                y2: Math.max(p1.y, p2.y),
+            };
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function applyTransferItemScale(itemG, ratio) {
+        const side = itemG.getAttribute('data-side');
+        const dir = Number(itemG.getAttribute('data-dir') || 1);
+        const mode = itemG.getAttribute('data-icon-mode') || 'between';
+        const baseW = Number(itemG.getAttribute('data-base-w') || 50);
+        const baseH = Number(itemG.getAttribute('data-base-h') || 50);
+        const gap = Number(itemG.getAttribute('data-gap') || 14);
+        const anchorX = Number(itemG.getAttribute('data-anchor-x') || 0);
+        const ty = Number(itemG.getAttribute('data-ty') || 0);
+        const labelW = Number(itemG.getAttribute('data-label-w') || 0);
+        const isMtrSung = itemG.getAttribute('data-is-mtrsung') === '1';
+
+        const iw = baseW * ratio;
+        const ih = baseH * ratio;
+        const img = itemG.querySelector('.vrmg-tr-opt-icon');
+        const texts = itemG.querySelectorAll('.vrmg-tr-opt-text');
+
+        if (side === 'top') {
+            const labelY = Number(itemG.getAttribute('data-top-label-y') || 0);
+            if (img) {
+                img.setAttribute('y', (labelY - ih).toFixed(2));
+                img.setAttribute('width', iw.toFixed(2));
+                img.setAttribute('height', ih.toFixed(2));
+            }
+            const deltaH = ih - baseH * 1.2;
+            texts.forEach(t => {
+                const origY = Number(t.getAttribute('data-orig-y'));
+                if (!Number.isNaN(origY)) t.setAttribute('y', (origY - deltaH).toFixed(2));
+            });
+            return;
+        }
+
+        if (mode === 'outer') {
+            if (img) {
+                const ix = dir > 0 ? anchorX + labelW + gap : anchorX - labelW - gap - iw;
+                img.setAttribute('x', ix.toFixed(2));
+                img.setAttribute('y', (ty - ih / 2).toFixed(2));
+                img.setAttribute('width', iw.toFixed(2));
+                img.setAttribute('height', ih.toFixed(2));
+            }
+        } else {
+            if (img) {
+                const ix = dir > 0 ? anchorX : anchorX - iw;
+                img.setAttribute('x', ix.toFixed(2));
+                img.setAttribute('y', (ty - ih / 2).toFixed(2));
+                img.setAttribute('width', iw.toFixed(2));
+                img.setAttribute('height', ih.toFixed(2));
+            }
+            const newTextX = anchorX + dir * (iw + gap);
+            texts.forEach(t => {
+                t.setAttribute('x', newTextX.toFixed(2));
+                if (isMtrSung && t.classList.contains('vrmg-zh')) {
+                    t.setAttribute(
+                        'transform',
+                        `translate(${newTextX.toFixed(2)},0)scale(0.9,1)translate(${(-newTextX).toFixed(2)},0)`
+                    );
+                }
+            });
+        }
+    }
+
+    function fitOptionalTransferIcons(svg) {
+        const stacks = Array.from(svg.querySelectorAll('.vrmg-tr-stack')).filter(st =>
+            st.querySelector('.vrmg-tr-item[data-opt-icon="1"]')
+        );
+        if (!stacks.length) return;
+        const rootCtm = svg.getCTM?.();
+        if (!rootCtm) return;
+        const rootInv = rootCtm.inverse();
+        const vb = svg.viewBox?.baseVal;
+        const W = vb?.width || Number(svg.getAttribute('width')) || 1543;
+        const headerH = 290;
+
+        const collectObstacles = ownStack => {
+            const ownStn = ownStack.closest('.vrmg-station');
+            const boxes = [];
+            svg.querySelectorAll(
+                '.vrmg-stn-name-wrap, .vrmg-osi-text, .vrmg-stn-facility-icon, [data-osi-node="1"], [data-stn-main="1"], #vrmg-top-left-name text, .vrmg-tr-item'
+            ).forEach(node => {
+                if (ownStack.contains(node)) return;
+                if (node.getAttribute('data-stn-main') === '1' && node.parentElement === ownStn) return;
+                const bx = getSvgRootBox(svg, node, rootInv);
+                if (bx) boxes.push(bx);
+            });
+            return boxes;
+        };
+
+        const overlapsAny = (itemBoxes, obsBoxes) => {
+            const pad = 3;
+            for (const b of itemBoxes) {
+                if (b.x1 < 20 || b.x2 > W - 20 || b.y1 < headerH + 4) return true;
+                for (const o of obsBoxes) {
+                    if (b.x1 < o.x2 + pad && b.x2 > o.x1 - pad && b.y1 < o.y2 + pad && b.y2 > o.y1 - pad) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+
+        const steps = [1.2, 1.15, 1.1, 1.05, 1.0];
+        stacks.forEach(stack => {
+            const optItems = Array.from(stack.querySelectorAll('.vrmg-tr-item[data-opt-icon="1"]'));
+            if (!optItems.length) return;
+            const obstacles = collectObstacles(stack);
+            let chosen = 1.0;
+            for (const rTry of steps) {
+                optItems.forEach(it => applyTransferItemScale(it, rTry));
+                const curBoxes = optItems.map(it => getSvgRootBox(svg, it, rootInv)).filter(Boolean);
+                if (!overlapsAny(curBoxes, obstacles)) {
+                    chosen = rTry;
+                    break;
+                }
+            }
+            optItems.forEach(it => applyTransferItemScale(it, chosen));
         });
     }
 
