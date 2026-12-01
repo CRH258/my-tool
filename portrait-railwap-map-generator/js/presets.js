@@ -50,7 +50,7 @@
         { category: 'tosh', id: 'csl', abbr: 'CSL', zh: '中沙綫', en: 'Chung Sha Line', color: '#3C89BD', fg: '#ffffff' },
         { category: 'tosh', id: 'swl', abbr: 'SWL', zh: '星湖綫', en: 'Shing Wu Line', color: '#B5BD00', fg: '#ffffff' },
         { category: 'tosh', id: 'tol', abbr: 'TOL', zh: '都城綫', en: 'To Shing Line', color: '#F09937', fg: '#ffffff' },
-        { category: 'tosh', id: 'aex', abbr: 'AEX', zh: '天際快綫', en: 'AeroExpress', color: '#355F65', fg: '#ffffff', facility: 'airport' },
+        { category: 'tosh', id: 'aex', abbr: 'AEX', zh: '天際快綫', en: 'AeroExpress', color: '#355F65', fg: '#ffffff' },
         { category: 'tosh', id: 'tll', abbr: 'TLL', zh: '都環綫', en: 'To Shing Loop Line', color: '#2B5EBE', fg: '#ffffff' },
         { category: 'tosh', id: 'wcl', abbr: 'WCL', zh: '橫中綫', en: 'Wang Chung Line', color: '#CBA036', fg: '#ffffff' },
         { category: 'tosh', id: 'msl', abbr: 'MSL', zh: '文沙綫', en: 'Man Sha Line', color: '#A37B4B', fg: '#ffffff' },
@@ -913,13 +913,315 @@
         ]),
     };
 
+    const PRESET_CENTRAL_RAIL = {
+        version: '1.0',
+        meta: {
+            illustrator: 'Vertical RMG Studio',
+            date: '2026/12/01',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: true,
+        },
+        line_name: ['中鐵綫', 'Central Rail Line'],
+        theme: ['custom', 'crl', '#9a3b26', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'platform',
+        showTopLeftLineName: true,
+        platform: { nums: ['2'], arrowSide: 'right', arrowType: 'angle', arrowAngle: 0, customArrowKey: '', destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true, iconSideMode: 'between', upwardActive: false, currentPillRadius: '0' },
+        direction: 'r',
+        current_stn_idx: 'stn_01',
+        stn_list: buildLinearStnList([
+            { zh: '方漠關', en: 'Fong Mok Kwan' },
+            { zh: '沿海村', en: 'Yuen Hoi Village' },
+            { zh: '三和', en: 'Sam Wo' },
+            { zh: '北環', en: 'Northern' },
+            { zh: '豐田', en: 'Toyota', groups: [{ lines: [line('sml', '城門綫', 'Shing Mun Line', '#6b4c7c')] }] },
+            { zh: '全北', en: 'Chuen Pak', groups: [{ lines: [line('sml', '城門綫', 'Shing Mun Line', '#6b4c7c')] }] },
+            { zh: '興中', en: 'Hing Chung', groups: [{ lines: [line('cwl', '中西綫', 'Centwest Line', '#a9cfef')] }] },
+            { zh: '月灣', en: 'Yuet Wan' },
+            { zh: '國際', en: 'Metropolis', groups: [{ lines: [line('nel', '東北綫', 'Northeast Line', '#006400')] }] },
+            { zh: '玉門關', en: 'Yuk Mun Kwan' },
+            { zh: '萬宜', en: 'Man Yi', groups: [{ lines: [line('hktl', '高速啟都綫', 'HSR Kai To Line', '#ac9dcc', 'hsr'), line('gol', '金沙綫', 'Goldenshore Line', '#8c2b57'), line('wcl', '橫中綫', 'Wang Chung Line', '#cba036')] }] },
+            { zh: '怡和', en: 'Yee Wo' },
+            { zh: '有線', en: 'iCable' },
+            { zh: '海新', en: 'Newphoria' },
+            { zh: '安和', en: 'Harmony', groups: [{ lines: [line('wcl', '橫中綫', 'Wang Chung Line', '#cba036'), line('swl', '星湖綫', 'Shing Wu Line', '#b5bd00'), line('tll', '都環綫', 'Loop Line', '#2b5ebe')] }] },
+            { zh: '小樹林', en: 'Siu Shue Lam', groups: [{ lines: [line('swl', '星湖綫', 'Shing Wu Line', '#b5bd00')] }] },
+            { zh: '大會堂', en: 'Capital Hall', groups: [{ lines: [line('aex', '天際快綫', 'AeroExpress', '#355f65'), line('tol', '都城綫', 'To Shing Line', '#f09937')] }, { name: ['皇后道', "Queen's Road"], lines: [line('gol', '金沙綫', 'Goldenshore Line', '#8c2b57'), line('nsl', '南北綫', 'North South Line', '#be2d28')] }] },
+            { zh: '拔萃', en: 'Diocesan' },
+            { zh: '皇后道西', en: "Queen's Road West", groups: [{ lines: [line('tll', '都環綫', 'Loop Line', '#2b5ebe')] }] },
+            { zh: '鹽埔', en: 'Yim Po' },
+            { zh: '龍港西', en: 'Long Kong West' },
+            { zh: '文山酒莊', en: 'Man Shan Winery' },
+            { zh: '長生', en: 'Cheung Sang', groups: [{ lines: [line('frl', '奇妙綫', 'Fairyland Resort Line', '#ca82ab')] }] },
+            { zh: '南北廣場', en: 'NS Plaza', groups: [{ lines: [line('til', '天沙綫', 'Tin Sha Line', '#70c1b3')] }] },
+            { zh: '橫圍', en: 'Wang Wai', groups: [{ lines: [line('til', '天沙綫', 'Tin Sha Line', '#70c1b3')] }] },
+            { zh: '爛泥湘', en: 'Lan Nai Seung', groups: [{ lines: [line('nsl', '南北綫', 'North South Line', '#be2d28'), line('tll', '都環綫', 'Loop Line', '#2b5ebe')] }] },
+            { zh: '文和', en: 'Man Wo', groups: [{ lines: [line('til', '天沙綫', 'Tin Sha Line', '#70c1b3')] }] },
+            { zh: '恆盛', en: 'Heng Shing', groups: [{ lines: [line('gol', '金沙綫', 'Goldenshore Line', '#8c2b57')] }] },
+            { zh: '花園', en: 'Garden', groups: [{ lines: [line('wcl', '橫中綫', 'Wang Chung Line', '#cba036')] }] },
+            { zh: '印刷行', en: 'Central Printing' },
+            { zh: '金沙島', en: 'Gilded Island', groups: [{ lines: [line('swl', '星湖綫', 'Shing Wu Line', '#b5bd00'), line('csl', '中沙綫', 'Chung Sha Line', '#3c89bd')] }] },
+            { zh: '銀沙', en: 'Silvershore', groups: [{ lines: [line('tol', '都城綫', 'To Shing Line', '#f09937'), line('msl', '文沙綫', 'Man Sha Line', '#a37b4b')] }] },
+            { zh: '板橋門', en: 'Pan Kiu Mun', groups: [{ lines: [line('ewl', '東西綫', 'East West Line', '#56af43'), line('msl', '文沙綫', 'Man Sha Line', '#a37b4b')] }] },
+            { zh: '東門', en: 'East Door' },
+            { zh: '老蘭', en: 'Stout Club', groups: [{ lines: [line('wcl', '橫中綫', 'Wang Chung Line', '#cba036')] }] },
+            { zh: '白樺', en: 'Pak Wah' },
+            { zh: '銀翼', en: 'Silverwing' },
+            { zh: '藍灣', en: 'Island Resort', groups: [{ lines: [line('sml', '城門綫', 'Shing Mun Line', '#6b4c7c')] }] },
+            { zh: '科園', en: 'Techno Park', groups: [{ lines: [line('nel', '東北綫', 'Northeast Line', '#006400')] }] },
+            { zh: '潮清', en: 'Chiu Tsing' },
+            { zh: '粗坑', en: 'Cho Hang' },
+            { zh: '石宜', en: 'Shek Yi', groups: [{ lines: [line('cwl', '中西綫', 'Centwest Line', '#a9cfef')] }] },
+            { zh: '破墨關', en: 'Po Mak Kwan', groups: [{ lines: [line('tll', '都環綫', 'Loop Line', '#2b5ebe')] }] },
+            { zh: '灣月', en: 'Wan Yuet' },
+            { zh: '坑子口', en: 'Hang Tsz Hau' },
+            { zh: '大門', en: 'Tai Mun' },
+            { zh: '雞公嶺', en: 'Kai Kung Leng' },
+            { zh: '雪山下', en: 'Lower Tai Suet Shan' },
+            { zh: '大雪山', en: 'Tai Suet Shan', groups: [{ lines: [line('nel', '東北綫', 'Northeast Line', '#006400')] }] },
+            { zh: '髻尾', en: 'Kai Mei' },
+            { zh: '天涯', en: 'Summit' },
+            { zh: '舊橋', en: 'Old Bridge' },
+            { zh: '東北機場', en: 'Northeast Airport', facility: 'airport' },
+            { zh: '桃花源', en: 'To Fa Yuen' },
+            { zh: '北關', en: 'Pak Kwan' },
+            { zh: '北關口岸', en: 'Pak Kwan Checkpoint' },
+        ]),
+    };
+
+    // 100 authentic 2-character Book of Songs (《詩經》) Guofeng & chapter titles with Cantonese romanization
+    const SHIJING_TITLES = [
+        ['周南', 'Chau Nam'], ['召南', 'Shiu Nam'], ['邶風', 'Pui Fung'], ['鄘風', 'Yung Fung'], ['衛風', 'Wai Fung'],
+        ['王風', 'Wong Fung'], ['鄭風', 'Cheng Fung'], ['齊風', 'Chai Fung'], ['魏風', 'Ngai Fung'], ['唐風', 'Tong Fung'],
+        ['秦風', 'Chun Fung'], ['陳風', 'Chan Fung'], ['檜風', 'Kui Fung'], ['曹風', 'Cho Fung'], ['豳風', 'Pan Fung'],
+        ['關雎', 'Kwan Chui'], ['葛覃', 'Kot Tam'], ['卷耳', 'Kuen Yi'], ['樛木', 'Kau Muk'], ['螽斯', 'Chung Sze'],
+        ['桃夭', 'To Yiu'], ['兔罝', 'To Che'], ['芣苢', 'Fau Yi'], ['漢廣', 'Hon Kwong'], ['汝墳', 'Yu Fan'],
+        ['鵲巢', 'Cheuk Chau'], ['采蘩', 'Choi Fan'], ['草蟲', 'Cho Chung'], ['采蘋', 'Choi Pan'], ['甘棠', 'Kam Tong'],
+        ['行露', 'Hang Lo'], ['羔羊', 'Ko Yeung'], ['小星', 'Siu Sing'], ['騶虞', 'Chau Yu'], ['柏舟', 'Pak Chau'],
+        ['綠衣', 'Luk Yi'], ['燕燕', 'Yin Yin'], ['日月', 'Yat Yuet'], ['終風', 'Chung Fung'], ['擊鼓', 'Kik Ku'],
+        ['凱風', 'Hoi Fung'], ['雄雉', 'Hung Chi'], ['谷風', 'Kuk Fung'], ['式微', 'Sik Mei'], ['旄丘', 'Mo Yau'],
+        ['簡兮', 'Kan Hai'], ['泉水', 'Chuen Shui'], ['北門', 'Pak Mun'], ['北風', 'Pak Fung'], ['靜女', 'Ching Nui'],
+        ['新臺', 'San Toi'], ['桑中', 'Song Chung'], ['蝃蝀', 'Tai Tung'], ['相鼠', 'Seung Shu'], ['干旄', 'Kon Mo'],
+        ['載馳', 'Choi Chi'], ['淇奧', 'Kei Yuk'], ['考槃', 'Hau Pun'], ['碩人', 'Sek Yan'], ['竹竿', 'Chuk Kon'],
+        ['芃蘭', 'Pung Lan'], ['河廣', 'Ho Kwong'], ['伯兮', 'Pak Hai'], ['有狐', 'Yau Wu'], ['木瓜', 'Muk Kwa'],
+        ['黍離', 'Shu Lei'], ['采薇', 'Choi Mei'], ['兔爰', 'To Yuen'], ['葛藟', 'Kot Lui'], ['采葛', 'Choi Kot'],
+        ['大車', 'Tai Che'], ['緇衣', 'Chi Yi'], ['清人', 'Ching Yan'], ['羔裘', 'Ko Kau'], ['雞鳴', 'Kai Ming'],
+        ['蘀兮', 'Tok Hai'], ['狡童', 'Kau Tung'], ['褰裳', 'Hin Sheung'], ['風雨', 'Fung Yu'], ['子衿', 'Chi Kam'],
+        ['溱洧', 'Chun Wai'], ['盧令', 'Lo Ling'], ['敝笱', 'Pai Kau'], ['載驅', 'Choi Kui'], ['猗嗟', 'Yi Che'],
+        ['葛屨', 'Kot Kui'], ['陟岵', 'Chik Wu'], ['伐檀', 'Fat Tan'], ['碩鼠', 'Sek Shu'], ['蟋蟀', 'Sik Sut'],
+        ['椒聊', 'Chiu Liu'], ['綢繆', 'Chau Mau'], ['杕杜', 'Tai To'], ['蒹葭', 'Kim Ka'], ['終南', 'Chung Nam'],
+        ['黃鳥', 'Wong Niu'], ['宛丘', 'Yuen Yau'], ['衡門', 'Hang Mun'], ['月出', 'Yuet Chut'], ['鹿鳴', 'Luk Ming'],
+    ];
+
+    const SHIJING_CHAR_POOL = (() => {
+        const map = {};
+        SHIJING_TITLES.forEach(([zh, en]) => {
+            const parts = en.split(' ');
+            for (let i = 0; i < 2; i++) {
+                if (!map[zh[i]]) map[zh[i]] = parts[i];
+            }
+        });
+        return Object.entries(map);
+    })();
+
+    function shuffleArr(arr) {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [out[i], out[j]] = [out[j], out[i]];
+        }
+        return out;
+    }
+
+    function pickShijingName(threeChar, usedZh, baseCandidate) {
+        const base = baseCandidate || SHIJING_TITLES[Math.floor(Math.random() * SHIJING_TITLES.length)];
+        if (!threeChar) {
+            if (!usedZh.has(base[0])) {
+                usedZh.add(base[0]);
+                return base;
+            }
+            for (const item of shuffleArr(SHIJING_TITLES)) {
+                if (!usedZh.has(item[0])) {
+                    usedZh.add(item[0]);
+                    return item;
+                }
+            }
+            return base;
+        }
+        const chars = shuffleArr(SHIJING_CHAR_POOL);
+        for (const [ch, syl] of chars) {
+            if (ch === base[0][1]) continue;
+            const zh3 = base[0] + ch;
+            if (!usedZh.has(zh3)) {
+                usedZh.add(zh3);
+                return [zh3, `${base[1]} ${syl}`];
+            }
+        }
+        return [base[0] + chars[0][0], `${base[1]} ${chars[0][1]}`];
+    }
+
+    function randomHexTheme() {
+        const h = Math.floor(Math.random() * 360);
+        const s = 48 + Math.random() * 38;
+        const l = 28 + Math.random() * 26;
+        const c = (1 - Math.abs(2 * (l / 100) - 1)) * (s / 100);
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = l / 100 - c / 2;
+        let [r, g, b] = [0, 0, 0];
+        if (h < 60) [r, g, b] = [c, x, 0];
+        else if (h < 120) [r, g, b] = [x, c, 0];
+        else if (h < 180) [r, g, b] = [0, c, x];
+        else if (h < 240) [r, g, b] = [0, x, c];
+        else if (h < 300) [r, g, b] = [x, 0, c];
+        else [r, g, b] = [c, 0, x];
+        const r8 = Math.round((r + m) * 255);
+        const g8 = Math.round((g + m) * 255);
+        const b8 = Math.round((b + m) * 255);
+        const toHex = n => n.toString(16).padStart(2, '0').toUpperCase();
+        const hex = `${toHex(r8)}${toHex(g8)}${toHex(b8)}`;
+        const lum = 0.299 * r8 + 0.587 * g8 + 0.114 * b8;
+        return { hex, color: `#${hex}`, fg: lum > 165 ? '#132647' : '#ffffff' };
+    }
+
+    /**
+     * Generate a randomized 10-station showcase route using 《詩經》 names:
+     * - 50/50 2-char or 3-char Shijing route stem + 綫/Line, random saturated HEX color
+     * - 50/50 U-shape vs straight layout
+     * - 10 stations: 5 with 2-char Shijing titles + 5 with 3-char (title + random Shijing char)
+     * - 5 random positions strictly single-line plain; other 5 showcase direct, multi-line, OSI, combined, NR, Disney & Airport
+     */
+    function buildRandomShijingPreset() {
+        const themeCol = randomHexTheme();
+        const usedZh = new Set();
+
+        const routeIsThreeChar = Math.random() < 0.5;
+        const [routeStemZh, routeStemEn] = pickShijingName(routeIsThreeChar, usedZh);
+        const lineName = [`${routeStemZh}綫`, `${routeStemEn} Line`];
+
+        const baseTitles = shuffleArr(SHIJING_TITLES).slice(0, 12);
+        const lenFlags = shuffleArr([false, false, false, false, false, true, true, true, true, true]);
+        const stnNames = lenFlags.map((isThree, i) => pickShijingName(isThree, usedZh, baseTitles[i]));
+
+        const useU = Math.random() < 0.5;
+        // Strictly 5 random plain single-line positions + 5 rich visual showcase positions
+        const slotRoles = shuffleArr(['plain', 'plain', 'plain', 'plain', 'plain', 'direct1', 'multi', 'osi', 'mixed', 'nr_special']);
+        if (useU) {
+            // Keep the two OSI stations staggered in height/side so U-shape interior OSIs never collide head-on
+            const iOsi = slotRoles.indexOf('osi');
+            const iMix = slotRoles.indexOf('mixed');
+            const mirrorDist = Math.abs(iOsi - (9 - iMix));
+            if (iOsi >= 0 && iMix >= 0 && mirrorDist <= 2) {
+                const alt = slotRoles.findIndex((r, idx) => r !== 'plain' && idx !== iOsi && idx !== iMix && Math.abs(idx - (9 - iOsi)) >= 3);
+                if (alt >= 0) [slotRoles[iMix], slotRoles[alt]] = [slotRoles[alt], slotRoles[iMix]];
+            }
+        }
+
+        const showcaseIndices = slotRoles.map((r, i) => (r !== 'plain' ? i : -1)).filter(i => i >= 0);
+        const facPair = shuffleArr(showcaseIndices).slice(0, 2);
+        const facilityAt = { [facPair[0]]: 'airport', [facPair[1]]: 'disney' };
+
+        const palettePool = shuffleArr(LINE_PALETTE.filter(p => p.id !== 'nr' && !p.id.startsWith('rd')));
+        const iconLines = shuffleArr(palettePool.filter(p => Boolean(p.facility)));
+        let pCursor = 0;
+        const pickLines = (count, preferIconFirst = false) => {
+            const picked = [];
+            if (preferIconFirst && iconLines.length > 0 && Math.random() < 0.75) {
+                const ic = iconLines[0];
+                picked.push(line(ic.id, ic.zh, ic.en, ic.color, ic.facility));
+            }
+            while (picked.length < count) {
+                const cand = palettePool[pCursor % palettePool.length];
+                pCursor += 1;
+                if (picked.some(x => x.name[0] === cand.zh)) continue;
+                // Avoid stacking >= 2 74px facility icons vertically inside the same transfer capsule
+                if (cand.facility && picked.some(x => Boolean(x.facility))) continue;
+                picked.push(line(cand.id, cand.zh, cand.en, cand.color, cand.facility));
+            }
+            return picked;
+        };
+
+        const stations = stnNames.map(([zh, en], idx) => {
+            const role = slotRoles[idx];
+            if (role === 'plain') return { zh, en };
+
+            const spec = { zh, en };
+            if (facilityAt[idx]) spec.facility = facilityAt[idx];
+
+            if (role === 'direct1') {
+                spec.groups = [{ lines: pickLines(1, true) }];
+            } else if (role === 'multi') {
+                spec.groups = [{ lines: pickLines(Math.random() < 0.5 ? 2 : 3) }];
+            } else if (role === 'osi') {
+                const [osiZh, osiEn] = pickShijingName(Math.random() < 0.5, usedZh);
+                spec.groups = [
+                    { lines: [] },
+                    { name: [osiZh, osiEn], paidArea: Math.random() < 0.5, nameAbove: Math.random() < 0.5, lines: pickLines(Math.random() < 0.5 ? 1 : 2, true) },
+                ];
+            } else if (role === 'mixed') {
+                const [osiZh, osiEn] = pickShijingName(Math.random() < 0.5, usedZh);
+                spec.groups = [
+                    { lines: pickLines(Math.random() < 0.5 ? 2 : 3) },
+                    { name: [osiZh, osiEn], paidArea: Math.random() < 0.5, nameAbove: Math.random() < 0.5, lines: pickLines(Math.random() < 0.5 ? 1 : 2) },
+                ];
+            } else if (role === 'nr_special') {
+                spec.nr = true;
+                spec.groups = [{ lines: pickLines(Math.random() < 0.5 ? 1 : 2, true) }];
+            }
+            return spec;
+        });
+
+        return {
+            version: '1.0',
+            meta: {
+                illustrator: '',
+                date: '',
+                legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+                showLegend: true,
+            },
+            line_name: lineName,
+            theme: ['custom', `rnd_${themeCol.hex.toLowerCase()}`, themeCol.color, themeCol.fg],
+            headerColor: '#123254',
+            bgColor: '#ffffff',
+            zhFont: 'dfplisong',
+            headerMode: Math.random() < 0.5 ? 'title' : 'mtr',
+            showTopLeftLineName: false,
+            platform: { nums: ['1'], arrowSide: 'right', arrowType: 'angle', arrowAngle: 0, destScope: 'direction', customDest: '' },
+            canvas: { width: 1543, height: 3375, count: 1 },
+            layout: { mode: useU ? 'u' : 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+            direction: 'none',
+            current_stn_idx: '',
+            stn_list: buildLinearStnList(stations),
+        };
+    }
+
+    const PRESET_CATALOG = [
+        { id: 'shingwu', category: 'tosh', code: 'SWL', zh: '星湖綫', en: 'Shing Wu Line', layoutTag: '直式', stnCount: 15, preset: PRESET_SHING_WU },
+        { id: 'chungsha', category: 'tosh', code: 'CSL', zh: '中沙綫', en: 'Chung Sha Line', layoutTag: 'U 型', stnCount: 33, preset: PRESET_CHUNG_SHA },
+        { id: 'tungshing', category: 'tosh', code: 'TSL', zh: '通城綫', en: 'Tung Shing Line', layoutTag: '直式', stnCount: 9, preset: PRESET_TUNG_SHING },
+        { id: 'crl', category: 'tosh', code: 'CRL', zh: '中鐵綫', en: 'Central Rail Line', layoutTag: 'U 型', stnCount: 56, preset: PRESET_CENTRAL_RAIL },
+        { id: 'eastrail', category: 'hk', code: 'EAL', zh: '東鐵綫', en: 'East Rail Line', layoutTag: '直式 + 分岔', stnCount: 16, preset: PRESET_EAST_RAIL },
+        { id: 'mtrdemo', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', layoutTag: 'U 型', stnCount: 27, preset: PRESET_MTR_DEMO },
+        { id: 'tkl_polam', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往寶琳 / 康城', dirEn: 'to Po Lam / LOHAS Park', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_TKL_POLAM },
+        { id: 'tkl_northpoint', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往北角', dirEn: 'to North Point', layoutTag: '直式匯聚', stnCount: 8, preset: PRESET_TKL_NORTHPOINT },
+        { id: 'disneyland', category: 'hk', code: 'DRL', zh: '迪士尼綫', en: 'Disneyland Resort Line', layoutTag: '直式', stnCount: 2, preset: PRESET_DISNEYLAND },
+        { id: 'tungchung', category: 'hk', code: 'TCL', zh: '東涌綫', en: 'Tung Chung Line', layoutTag: '直式', stnCount: 8, preset: PRESET_TUNG_CHUNG },
+        { id: 'ael', category: 'hk', code: 'AEL', zh: '機場快綫', en: 'Airport Express', layoutTag: '直式', stnCount: 5, preset: PRESET_AIRPORT_EXPRESS },
+    ];
+
     global.VRMG_PRESETS = {
         DEFAULT_ICON_SVGS,
         DEFAULT_ARROW_SVGS,
         LINE_PALETTE,
+        SHIJING_TITLES,
+        PRESET_CATALOG,
         PRESET_SHING_WU,
         PRESET_CHUNG_SHA,
         PRESET_TUNG_SHING,
+        PRESET_CENTRAL_RAIL,
         PRESET_EAST_RAIL,
         PRESET_MTR_DEMO,
         PRESET_TKL_POLAM,
@@ -928,5 +1230,6 @@
         PRESET_TUNG_CHUNG,
         PRESET_AIRPORT_EXPRESS,
         buildLinearStnList,
+        buildRandomShijingPreset,
     };
 })(window);

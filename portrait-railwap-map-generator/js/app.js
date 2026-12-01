@@ -25,6 +25,7 @@
         shingwu: global.VRMG_PRESETS.PRESET_SHING_WU,
         chungsha: global.VRMG_PRESETS.PRESET_CHUNG_SHA,
         tungshing: global.VRMG_PRESETS.PRESET_TUNG_SHING,
+        crl: global.VRMG_PRESETS.PRESET_CENTRAL_RAIL,
         eastrail: global.VRMG_PRESETS.PRESET_EAST_RAIL,
         mtrdemo: global.VRMG_PRESETS.PRESET_MTR_DEMO,
         tkl_polam: global.VRMG_PRESETS.PRESET_TKL_POLAM,
@@ -210,6 +211,16 @@
             btn.setAttribute('aria-checked', on ? 'true' : 'false');
         });
         document.title = `直式路線圖生成器 — ${styleSys === 'kcrc' ? '九鐵 Style' : '港鐵 Style'}`;
+
+        const swatch = $('#preset-picker-swatch');
+        const labelEl = $('#preset-picker-label');
+        if (swatch) swatch.style.background = p.theme?.[2] || '#b5bd00';
+        if (labelEl) {
+            const cat = global.VRMG_PRESETS.PRESET_CATALOG || [];
+            const selKey = $('#sel-preset')?.value || '';
+            const hit = cat.find(c => c.id === selKey && c.zh === p.line_name[0]);
+            labelEl.textContent = hit ? (hit.dirZh ? `${hit.zh}（${hit.dirZh}）` : hit.zh) : p.line_name[0] || '選擇範本';
+        }
 
         const zhFontSel = $('#sel-zh-font');
         if (styleSys === 'kcrc') {
@@ -855,6 +866,154 @@
         });
     }
 
+    let presetPickerCat = 'all';
+
+    function loadPresetByKey(key) {
+        const target = getPresetMap()[key];
+        if (!target) return false;
+        if ($('#sel-preset')) $('#sel-preset').value = key;
+        state.selectedStnId = '';
+        state.lastUseU = null;
+        setParam({ ...target, styleSystem: target.styleSystem || state.param.styleSystem });
+        showToast(`已載入範本：${target.line_name[0]}`);
+        return true;
+    }
+
+    function loadRandomShijingRoute() {
+        const rnd = global.VRMG_PRESETS.buildRandomShijingPreset();
+        if (!rnd) return;
+        if ($('#sel-preset')) $('#sel-preset').value = '';
+        state.selectedStnId = '';
+        state.lastUseU = null;
+        setParam({ ...rnd, styleSystem: state.param.styleSystem || 'mtr' });
+        showToast(`已創建新路線：${rnd.line_name[0]}（${rnd.layout.mode === 'u' ? 'U 型' : '直式'} · ${rnd.theme[2]}）`);
+    }
+
+    function renderPresetPickerBody() {
+        const modal = $('#preset-picker-modal');
+        if (!modal) return;
+        const body = $('#pp-body');
+        const q = ($('#pp-search')?.value || '').trim().toLowerCase();
+        const catalog = global.VRMG_PRESETS.PRESET_CATALOG || [];
+
+        const matches = item => {
+            if (!q) return true;
+            return (
+                item.zh.toLowerCase().includes(q) ||
+                item.en.toLowerCase().includes(q) ||
+                item.code.toLowerCase().includes(q) ||
+                (item.dirZh && item.dirZh.toLowerCase().includes(q)) ||
+                (item.dirEn && item.dirEn.toLowerCase().includes(q))
+            );
+        };
+
+        const hkList = catalog.filter(x => x.category === 'hk' && matches(x));
+        const toshList = catalog.filter(x => x.category === 'tosh' && matches(x));
+        const allList = hkList.concat(toshList);
+        if ($('#pp-cnt-all')) $('#pp-cnt-all').textContent = `(${allList.length})`;
+        if ($('#pp-cnt-hk')) $('#pp-cnt-hk').textContent = `(${hkList.length})`;
+        if ($('#pp-cnt-tosh')) $('#pp-cnt-tosh').textContent = `(${toshList.length})`;
+
+        modal.querySelectorAll('.pp-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.cat === presetPickerCat);
+        });
+
+        const activeSelId = $('#sel-preset')?.value || '';
+        const buildGrid = items => {
+            const grid = document.createElement('div');
+            grid.className = 'pp-grid';
+            items.forEach(item => {
+                const col = item.preset.theme?.[2] || '#378abc';
+                const ink = contrastInk(col);
+                const isActive = Boolean(activeSelId === item.id && state.param.line_name?.[0] === item.zh);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'pp-card' + (isActive ? ' active' : '');
+                btn.dataset.presetId = item.id;
+                btn.style.borderLeftColor = col;
+                btn.innerHTML = `
+                    <span class="lp-abbr" style="background:${col};color:${ink};">${escapeAttr(item.code)}</span>
+                    <span class="lp-meta">
+                        <span class="pp-title-row">
+                            <span class="lp-zh">${escapeAttr(item.zh)}</span>
+                            ${item.dirZh ? `<span class="pp-dir-tag">${escapeAttr(item.dirZh)}</span>` : ''}
+                        </span>
+                        <span class="lp-en">${escapeAttr(item.en)}${item.dirEn ? ` (${escapeAttr(item.dirEn)})` : ''}</span>
+                        <span class="pp-submeta">${item.stnCount} 站 · ${escapeAttr(item.layoutTag)}</span>
+                    </span>
+                `;
+                btn.onclick = () => {
+                    closePresetPicker();
+                    loadPresetByKey(item.id);
+                };
+                grid.appendChild(btn);
+            });
+            return grid;
+        };
+
+        body.innerHTML = '';
+        const sections =
+            presetPickerCat === 'hk'
+                ? [{ title: '香港路線範本', items: hkList }]
+                : presetPickerCat === 'tosh'
+                  ? [{ title: '都城 · 虛擬 Minecraft 路線範本', items: toshList }]
+                  : [
+                        { title: '香港路線範本', items: hkList },
+                        { title: '都城 · 虛擬 Minecraft 路線範本', items: toshList },
+                    ];
+
+        let shown = 0;
+        sections.forEach(sec => {
+            if (!sec.items.length) return;
+            shown += sec.items.length;
+            const wrap = document.createElement('div');
+            wrap.innerHTML = `<div class="lp-group-title">${sec.title} (${sec.items.length})</div>`;
+            wrap.appendChild(buildGrid(sec.items));
+            body.appendChild(wrap);
+        });
+        if (!shown) {
+            body.innerHTML = `<div class="lp-empty">找不到符合「${escapeAttr(q)}」嘅範本路線</div>`;
+        }
+    }
+
+    function openPresetPicker() {
+        const modal = $('#preset-picker-modal');
+        if (!modal) return;
+        if ($('#pp-search')) $('#pp-search').value = '';
+        renderPresetPickerBody();
+        modal.style.display = 'flex';
+        setTimeout(() => $('#pp-search')?.focus(), 20);
+    }
+
+    function closePresetPicker() {
+        const modal = $('#preset-picker-modal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function initPresetPickerModal() {
+        const modal = $('#preset-picker-modal');
+        if (!modal) return;
+        $('#btn-preset-picker')?.addEventListener('click', openPresetPicker);
+        modal.querySelectorAll('.pp-tab').forEach(btn => {
+            btn.onclick = () => {
+                presetPickerCat = btn.dataset.cat;
+                renderPresetPickerBody();
+            };
+        });
+        $('#pp-search')?.addEventListener('input', renderPresetPickerBody);
+        $('#pp-close')?.addEventListener('click', closePresetPicker);
+        $('#btn-create-random-route')?.addEventListener('click', () => {
+            closePresetPicker();
+            loadRandomShijingRoute();
+        });
+        modal.addEventListener('click', e => {
+            if (e.target === modal) closePresetPicker();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && modal.style.display === 'flex') closePresetPicker();
+        });
+    }
+
     function buildIconOptionsHtml() {
         return [
             ['', '無圖示'],
@@ -1221,13 +1380,7 @@
         });
 
         $('#sel-preset').onchange = e => {
-            const target = getPresetMap()[e.target.value];
-            if (target) {
-                state.selectedStnId = '';
-                state.lastUseU = null;
-                setParam({ ...target, styleSystem: target.styleSystem || state.param.styleSystem });
-                showToast(`已載入範本：${target.line_name[0]}`);
-            }
+            loadPresetByKey(e.target.value);
         };
 
         $('#sel-zoom').onchange = e => {
@@ -1532,6 +1685,7 @@
         }
         bindEvents();
         initLinePickerModal();
+        initPresetPickerModal();
         if (qp && $('#sel-preset')) $('#sel-preset').value = qp;
         updateAssetBadges();
         setParam(initial);

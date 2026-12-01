@@ -291,6 +291,41 @@
   .lp-zh { font-size: 12px; font-weight: 600; color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lp-en { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lp-empty { text-align: center; color: var(--muted); padding: 28px 10px; font-size: 12px; }
+
+  /* Preset Selector Trigger & Modal Window */
+  .preset-trigger-btn {
+    display: inline-flex; align-items: center; gap: 7px; max-width: 240px; min-width: 150px;
+    background: var(--bg); color: #f4f4f5; border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .preset-trigger-btn:hover { border-color: #a1a1aa; background: #26262a; }
+  .preset-trigger-swatch {
+    width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.28); background: #b5bd00;
+  }
+  #preset-picker-label { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preset-trigger-caret { color: var(--muted); font-size: 10px; flex-shrink: 0; }
+  .pp-dialog { width: 820px; max-width: 95vw; max-height: 84vh; }
+  .pp-create-btn {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: 1px solid #3b82f6;
+    border-radius: 6px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  }
+  .pp-create-btn:hover { filter: brightness(1.08); }
+  #pp-search { width: 195px; padding: 4px 8px; font-size: 11.5px; }
+  .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 7px; }
+  .pp-card {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 54px;
+    background: rgba(18, 18, 20, 0.84); border: 1px solid var(--border); border-left-width: 4px;
+    border-radius: 7px; text-align: left; cursor: pointer; min-width: 0;
+  }
+  .pp-card:hover { background: #26262a; border-color: #a1a1aa; transform: translateY(-1px); }
+  .pp-card.active { border-color: #60a5fa; background: rgba(37, 99, 235, 0.14); }
+  .pp-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+  .pp-dir-tag {
+    font-size: 10px; font-weight: 600; color: #e4e4e7; background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; padding: 1px 5px; white-space: nowrap;
+  }
+  .pp-submeta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -305,17 +340,23 @@
     </div>
 
     <div class="topbar-group">
-      <select id="sel-preset" title="載入範本">
+      <button type="button" id="btn-preset-picker" class="preset-trigger-btn" title="選擇內建範本或創建新路線">
+        <span id="preset-picker-swatch" class="preset-trigger-swatch"></span>
+        <span id="preset-picker-label">範本：星湖綫</span>
+        <span class="preset-trigger-caret">▾</span>
+      </button>
+      <select id="sel-preset" title="載入範本" style="display:none;">
         <option value="shingwu">範本 1：星湖綫</option>
         <option value="chungsha">範本 2：中沙綫</option>
         <option value="tungshing">範本 3：通城綫</option>
-        <option value="eastrail">範本 4：東鐵綫</option>
-        <option value="mtrdemo">範本 5：屯馬綫</option>
-        <option value="tkl_polam">範本 6：將軍澳綫（往寶琳 / 康城）</option>
-        <option value="tkl_northpoint">範本 7：將軍澳綫（往北角）</option>
-        <option value="disneyland">範本 8：迪士尼綫</option>
-        <option value="tungchung">範本 9：東涌綫</option>
-        <option value="ael">範本 10：機場快綫</option>
+        <option value="crl">範本 4：中鐵綫</option>
+        <option value="eastrail">範本 5：東鐵綫</option>
+        <option value="mtrdemo">範本 6：屯馬綫</option>
+        <option value="tkl_polam">範本 7：將軍澳綫（往寶琳 / 康城）</option>
+        <option value="tkl_northpoint">範本 8：將軍澳綫（往北角）</option>
+        <option value="disneyland">範本 9：迪士尼綫</option>
+        <option value="tungchung">範本 10：東涌綫</option>
+        <option value="ael">範本 11：機場快綫</option>
       </select>
       <select id="sel-zoom" title="預覽縮放">
         <option value="fit">適配寬度</option>
@@ -673,6 +714,24 @@
       </div>
     </div>
     <div id="lp-body" class="lp-body"></div>
+  </div>
+</div>
+
+<div id="preset-picker-modal" class="lp-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-label="範本路線選擇視窗">
+  <div class="lp-dialog pp-dialog">
+    <div class="lp-header">
+      <div class="lp-tabs">
+        <button type="button" class="lp-tab pp-tab active" data-cat="all">全部 <span class="lp-cnt" id="pp-cnt-all"></span></button>
+        <button type="button" class="lp-tab pp-tab" data-cat="hk">香港 <span class="lp-cnt" id="pp-cnt-hk"></span></button>
+        <button type="button" class="lp-tab pp-tab" data-cat="tosh">都城 <span class="lp-cnt" id="pp-cnt-tosh"></span></button>
+      </div>
+      <div class="lp-search-wrap">
+        <button type="button" id="btn-create-random-route" class="pp-create-btn" title="隨機生成 10 站《詩經》綜合示範路線">＋ 創建新路線</button>
+        <input type="text" id="pp-search" placeholder="搜尋中文 / 英文路線..." autocomplete="off" />
+        <button type="button" id="pp-close" class="btn-xs" title="關閉 (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="pp-body" class="lp-body"></div>
   </div>
 </div>
 
