@@ -224,7 +224,7 @@
                 ? webManifest.dfplisong.label
                 : useSourceHan
                   ? '思源宋體 Medium'
-                  : '華康儷中宋 (P)';
+                  : '經典宋體（預設）';
             zhFontSel.innerHTML = `<option value="dfplisong">${defaultLabel}</option><option value="mtrsung">MTR 宋 (MTRSung)</option>`;
             zhFontSel.disabled = false;
             zhFontSel.value = p.zhFont;
@@ -977,7 +977,7 @@
             ? webManifest.dfplisong.shortLabel
             : Boolean(bundled.sourceHanSerif || webManifest.sourceHanSerif) && !hasDfp
               ? '思源宋體 Medium'
-              : '華康儷中宋';
+              : '經典宋體';
         const fz = $('#font-zh-status');
         const fe = $('#font-en-status');
         if (fz) {
