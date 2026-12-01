@@ -1,0 +1,440 @@
+{
+  "version": "1.0",
+  "meta": {
+    "illustrator": "Illustrator: pzmy258",
+    "date": "",
+    "legendText": {
+      "zh": "城際鐵路站",
+      "en": "Intercity Rail Terminal"
+    },
+    "showLegend": true
+  },
+  "line_name": [
+    "通城綫",
+    "Tung Shing Line"
+  ],
+  "theme": [
+    "custom",
+    "tsl",
+    "#6b3a8b",
+    "#ffffff"
+  ],
+  "headerColor": "#123254",
+  "bgColor": "#ffffff",
+  "zhFont": "dfplisong",
+  "headerMode": "title",
+  "showTopLeftLineName": false,
+  "platform": {
+    "num": "1",
+    "arrow": "left",
+    "customDest": ""
+  },
+  "canvas": {
+    "width": 1543,
+    "height": 3375,
+    "count": 1
+  },
+  "layout": {
+    "mode": "auto",
+    "uThreshold": 18,
+    "archCount": 3,
+    "strictArchNoCapsule": true
+  },
+  "direction": "l",
+  "current_stn_idx": "",
+  "stn_list": {
+    "linestart": {
+      "parents": [],
+      "children": [
+        "stn_01"
+      ]
+    },
+    "lineend": {
+      "parents": [
+        "stn_09"
+      ],
+      "children": []
+    },
+    "stn_01": {
+      "localisedName": {
+        "zh": "湖店",
+        "en": "Wo Tin"
+      },
+      "parents": [
+        "linestart"
+      ],
+      "children": [
+        "stn_02"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_02": {
+      "localisedName": {
+        "zh": "美麗島",
+        "en": "Formosa"
+      },
+      "parents": [
+        "stn_01"
+      ],
+      "children": [
+        "stn_03"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_03": {
+      "localisedName": {
+        "zh": "圓坑",
+        "en": "Yuen Hang"
+      },
+      "parents": [
+        "stn_02"
+      ],
+      "children": [
+        "stn_04"
+      ],
+      "special": {
+        "intercityTerminal": true,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "csl",
+                  "#378abc",
+                  "#ffffff"
+                ],
+                "name": [
+                  "中沙綫",
+                  "Chung Sha Line"
+                ]
+              },
+              {
+                "theme": [
+                  "custom",
+                  "swl",
+                  "#8ec007",
+                  "#ffffff"
+                ],
+                "name": [
+                  "星湖綫",
+                  "Shing Wu Line"
+                ]
+              },
+              {
+                "theme": [
+                  "custom",
+                  "ewl",
+                  "#53bb30",
+                  "#ffffff"
+                ],
+                "name": [
+                  "東西綫",
+                  "East West Line"
+                ]
+              },
+              {
+                "theme": [
+                  "custom",
+                  "cwl",
+                  "#a8cff0",
+                  "#ffffff"
+                ],
+                "name": [
+                  "中西綫",
+                  "Centwest Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_04": {
+      "localisedName": {
+        "zh": "萬旭",
+        "en": "Man Yuk"
+      },
+      "parents": [
+        "stn_03"
+      ],
+      "children": [
+        "stn_05"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_05": {
+      "localisedName": {
+        "zh": "萬峯",
+        "en": "Man Fung"
+      },
+      "parents": [
+        "stn_04"
+      ],
+      "children": [
+        "stn_06"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "mfl",
+                  "#f28916",
+                  "#ffffff"
+                ],
+                "name": [
+                  "萬峯輕鐵",
+                  "Man Fung Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_06": {
+      "localisedName": {
+        "zh": "萬峯下",
+        "en": "Lower Man Fung"
+      },
+      "parents": [
+        "stn_05"
+      ],
+      "children": [
+        "stn_07"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "shl",
+                  "#f2a7c3",
+                  "#ffffff"
+                ],
+                "name": [
+                  "星空綫",
+                  "Shing Hung Line"
+                ]
+              },
+              {
+                "theme": [
+                  "custom",
+                  "mfl",
+                  "#f28916",
+                  "#ffffff"
+                ],
+                "name": [
+                  "萬峯輕鐵",
+                  "Man Fung Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_07": {
+      "localisedName": {
+        "zh": "寶華",
+        "en": "Po Wah"
+      },
+      "parents": [
+        "stn_06"
+      ],
+      "children": [
+        "stn_08"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "mfl",
+                  "#f28916",
+                  "#ffffff"
+                ],
+                "name": [
+                  "萬峯輕鐵",
+                  "Man Fung Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_08": {
+      "localisedName": {
+        "zh": "通城",
+        "en": "Tung Shing"
+      },
+      "parents": [
+        "stn_07"
+      ],
+      "children": [
+        "stn_09"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": false,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "mfl",
+                  "#f28916",
+                  "#ffffff"
+                ],
+                "name": [
+                  "萬峯輕鐵",
+                  "Man Fung Light Rail"
+                ]
+              }
+            ]
+          },
+          {
+            "name": [
+              "都城東",
+              "To Shing East"
+            ],
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "cr",
+                  "#123254",
+                  "#ffffff"
+                ],
+                "name": [
+                  "城際鐵路",
+                  "Intercity Rail"
+                ],
+                "facility": "nr"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_09": {
+      "localisedName": {
+        "zh": "樺村",
+        "en": "Wah Chuen"
+      },
+      "parents": [
+        "stn_08"
+      ],
+      "children": [
+        "lineend"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "mfl",
+                  "#f28916",
+                  "#ffffff"
+                ],
+                "name": [
+                  "萬峯輕鐵",
+                  "Man Fung Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

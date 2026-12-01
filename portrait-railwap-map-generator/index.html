@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>直式路線圖生成器 — 港鐵 Style (Vertical RMG)</title>
+<style>
+  :root {
+    --bg: #141416;
+    --panel: #1b1b1e;
+    --panel-2: #26262a;
+    --border: #333338;
+    --text: #f4f4f5;
+    --muted: #9ca3af;
+    --accent: #e4e4e7;
+    --accent-2: #3f3f46;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    font-size: 13px;
+  }
+  .app-shell { display: flex; flex-direction: column; height: 100vh; }
+
+  /* Top Bar */
+  .topbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 14px; background: #121214; border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: 0.3px; color: #fff; display: flex; align-items: center; gap: 10px; }
+  .style-switch {
+    display: inline-flex; align-items: center; padding: 3px; gap: 3px;
+    background: #1f1f23; border: 1px solid #3f3f46; border-radius: 99px;
+  }
+  .style-opt {
+    border: none; background: transparent; color: var(--muted);
+    padding: 5px 16px; border-radius: 99px; font-size: 13px; font-weight: 700;
+    letter-spacing: 0.4px; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s;
+  }
+  .style-opt:hover { background: rgba(255, 255, 255, 0.06); color: #f4f4f5; }
+  .style-opt.active { background: #e4e4e7; color: #141416; box-shadow: 0 1px 4px rgba(0,0,0,0.45); }
+  .topbar-group { display: flex; align-items: center; gap: 6px; }
+  .spacer { flex: 1; }
+
+  select, input[type="text"], input[type="number"], textarea {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 8px; font-size: 12px; outline: none;
+    max-width: 100%; min-width: 0;
+  }
+  .row-2 select, .row-3 select, .row-2 input, .row-3 input { width: 100%; min-width: 0; }
+  .row-2 > *, .row-3 > * { min-width: 0; }
+  select:focus, input:focus, textarea:focus { border-color: #a1a1aa; }
+  input[type="color"] { width: 34px; height: 28px; padding: 1px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); cursor: pointer; }
+
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: 500;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: #323238; border-color: #4b4b53; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #e4e4e7; border-color: #f4f4f5; color: #141416; font-weight: 600; }
+  .btn-primary:hover { background: #ffffff; border-color: #ffffff; }
+  .btn-accent { background: #3f3f46; border-color: #52525b; color: #f4f4f5; }
+  .btn-accent:hover { background: #52525b; border-color: #71717a; }
+  .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+  .btn-xs { padding: 2px 6px; font-size: 11px; }
+
+  /* Main Split */
+  .main-body { display: flex; flex: 1; min-height: 0; }
+  .sidebar {
+    width: 390px; min-width: 340px; max-width: 440px;
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: #17171a; }
+  .tab-btn {
+    flex: 1; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+    padding: 10px 6px; background: transparent; color: var(--muted); font-weight: 600;
+  }
+  .tab-btn.active { color: #ffffff; border-bottom-color: #e4e4e7; background: var(--panel); }
+
+  .tab-content { flex: 1; overflow-y: auto; padding: 12px; }
+  .tab-pane { display: none; flex-direction: column; gap: 12px; }
+  .tab-pane.active { display: flex; }
+
+  .section-card {
+    background: rgba(18, 18, 20, 0.65); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .section-title { font-size: 12px; font-weight: 700; color: #e4e4e7; letter-spacing: 0.4px; }
+  label { display: flex; flex-direction: column; gap: 4px; color: #d4d4d8; font-size: 11.5px; }
+  label.inline-chk { flex-direction: row; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .color-pair { display: flex; align-items: center; gap: 6px; }
+
+  /* Platform quick pills */
+  .plat-pills { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .plat-quick-btn {
+    width: 28px; height: 28px; padding: 0; border-radius: 50%;
+    font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .plat-quick-btn.active { background: #e4e4e7; color: #141416; border-color: #ffffff; }
+
+  /* Draggable 8-way Arrow Dial */
+  .dial-wrapper { display: flex; gap: 12px; align-items: center; }
+  .arrow-dial {
+    width: 96px; height: 96px; border-radius: 50%; position: relative;
+    background: #121214; border: 2px solid var(--border); cursor: grab; touch-action: none;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .arrow-dial:active { cursor: grabbing; border-color: #a1a1aa; }
+  .dial-needle {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 10px; pointer-events: none;
+  }
+  .dial-needle::before {
+    content: ""; width: 34px; height: 4px; background: #e4e4e7; border-radius: 2px;
+  }
+  .dial-needle::after {
+    content: ""; border-left: 10px solid #e4e4e7; border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+  }
+  .dial-center {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--border);
+    z-index: 2; font-size: 9px; display: flex; align-items: center; justify-content: center; color: #e4e4e7;
+  }
+  .dial-snaps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1; }
+  .dial-snap-btn, .arrow-pattern-btn { padding: 4px 6px; font-size: 11px; }
+  .dial-snap-btn.active, .arrow-pattern-btn.active { background: #e4e4e7; border-color: #ffffff; color: #141416; font-weight: 700; }
+  .pattern-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+
+  /* Station list & editor */
+  .stn-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 175px; overflow-y: auto; padding: 2px; }
+  .stn-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 11.5px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  }
+  .stn-chip.active { border-color: #d4d4d8; background: rgba(255, 255, 255, 0.1); }
+  .stn-chip.is-current { border-color: #f4f4f5; box-shadow: 0 0 0 1px rgba(244, 244, 245, 0.35); }
+  .stn-chip .num { color: var(--muted); font-size: 10px; }
+  .stn-chip .badge { background: #2e2e34; padding: 1px 4px; border-radius: 4px; font-size: 9.5px; }
+  .stn-chip .badge.nr { background: #3f3f46; color: #f4f4f5; }
+
+  .sub-card { background: rgba(18, 18, 20, 0.72); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+  .sub-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 12px; }
+  .tr-row { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .tr-top { display: flex; gap: 6px; align-items: center; }
+  .tr-top select { flex: 1; }
+  .tr-fields { display: flex; gap: 5px; align-items: center; }
+  .tr-fields input[type="text"] { flex: 1; min-width: 0; }
+
+  /* JSON editor */
+  #json-editor {
+    width: 100%; height: 420px; resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.45;
+  }
+  .error-text { color: #f87171; font-size: 11.5px; min-height: 16px; }
+
+  /* Assets preview */
+  .asset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .asset-chip {
+    background: #fff; color: #18181b; border-radius: 6px; padding: 6px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600;
+  }
+  .asset-chip.dark { background: #27272a; color: #f4f4f5; }
+  .asset-chip img { width: 28px; height: 28px; object-fit: contain; }
+
+  /* Sidebar Footer & Collapsible Technical Appendix */
+  .sidebar-footer {
+    border-top: 1px solid var(--border); background: #17171a; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+  }
+  .appendix-toggle {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    background: var(--bg); color: #d4d4d8; border: 1px solid var(--border);
+    padding: 5px 10px; font-size: 11.5px; border-radius: 6px;
+  }
+  .tech-appendix {
+    max-height: 220px; overflow-y: auto; background: #121214; border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #a1a1aa;
+  }
+  .tech-appendix h4 { margin: 6px 0 2px; font-size: 11px; color: #e4e4e7; }
+  .tech-appendix h4:first-child { margin-top: 0; }
+  .tech-appendix ul { margin: 0; padding-left: 16px; }
+  .tech-appendix code { color: #d4d4d8; background: #26262a; padding: 0 4px; border-radius: 3px; }
+
+  /* Right Preview Viewport */
+  .preview-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #141416; }
+  .status-bar {
+    padding: 6px 14px; background: #18181b; border-bottom: 1px solid var(--border);
+    font-size: 11.5px; color: #d4d4d8; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .warn-pill { background: rgba(245, 158, 11, 0.16); color: #fcd34d; padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .viewport {
+    flex: 1; overflow: auto; padding: 20px;
+    background-image: radial-gradient(#27272b 1px, transparent 1px); background-size: 20px 20px;
+  }
+  .canvas-stage { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; align-items: flex-start; }
+  .canvas-card { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .canvas-card-head { font-size: 11.5px; color: #d4d4d8; background: rgba(18, 18, 20, 0.85); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border); }
+  .canvas-svg-wrap { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); border-radius: 4px; overflow: hidden; background: #fff; }
+  .canvas-svg-wrap svg { display: block; }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #3f3f46; color: #fff; border: 1px solid #52525b;
+    padding: 9px 14px; border-radius: 8px; font-weight: 600; font-size: 12.5px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45); opacity: 0; transform: translateY(10px);
+    transition: opacity .2s, transform .2s; pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: #b91c1c; border-color: #dc2626; }
+  .muted { color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+  /* Compact Route Palette Picker Modal */
+  .tr-preset-btn {
+    flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--bg); color: #e4e4e7; border: 1px solid var(--border);
+    padding: 4px 8px; font-size: 11.5px; text-align: left; min-width: 0;
+  }
+  .tr-preset-btn:hover { border-color: #a1a1aa; background: #26262a; }
+  .lp-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+  }
+  .lp-dialog {
+    width: 760px; max-width: 95vw; max-height: 80vh; background: var(--panel);
+    border: 1px solid #3f3f46; border-radius: 10px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .lp-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 12px; background: #17171a; border-bottom: 1px solid var(--border);
+  }
+  .lp-tabs { display: flex; align-items: center; gap: 5px; }
+  .lp-tab {
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .lp-tab.active { background: #e4e4e7; border-color: #ffffff; color: #141416; }
+  .lp-cnt { font-size: 10px; opacity: 0.85; font-weight: 500; }
+  .lp-search-wrap { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  #lp-search { width: 205px; padding: 4px 8px; font-size: 11.5px; }
+  .lp-body { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .lp-group-title {
+    font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px;
+    padding-bottom: 3px; border-bottom: 1px solid var(--border); margin-bottom: 5px;
+  }
+  .lp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+  .lp-card {
+    display: flex; align-items: center; gap: 7px; padding: 5px 8px; min-height: 42px;
+    background: rgba(18, 18, 20, 0.78); border: 1px solid var(--border); border-left-width: 4px;
+    border-radius: 6px; text-align: left; cursor: pointer; min-width: 0;
+  }
+  .lp-card:hover { background: #26262a; border-color: #a1a1aa; transform: translateY(-1px); }
+  .lp-abbr {
+    min-width: 46px; padding: 3px 5px; border-radius: 4px; text-align: center; flex-shrink: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 700;
+  }
+  .lp-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+  .lp-zh { font-size: 12px; font-weight: 600; color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-en { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-empty { text-align: center; color: var(--muted); padding: 28px 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      直式路線圖生成器
+      <div class="style-switch" id="style-switch" role="radiogroup" aria-label="路線圖風格">
+        <button type="button" class="style-opt active" data-style="mtr" aria-checked="true">港鐵</button>
+        <button type="button" class="style-opt" data-style="kcrc" aria-checked="false">九鐵</button>
+      </div>
+    </div>
+
+    <div class="topbar-group">
+      <select id="sel-preset" title="載入範本">
+        <option value="shingwu">範本 1：星湖綫</option>
+        <option value="chungsha">範本 2：中沙綫</option>
+        <option value="tungshing">範本 3：通城綫</option>
+        <option value="eastrail">範本 4：東鐵綫</option>
+        <option value="mtrdemo">範本 5：屯馬綫</option>
+        <option value="tkl_polam">範本 6：將軍澳綫（往寶琳 / 康城）</option>
+        <option value="tkl_northpoint">範本 7：將軍澳綫（往北角）</option>
+        <option value="disneyland">範本 8：迪士尼綫</option>
+        <option value="tungchung">範本 9：東涌綫</option>
+      </select>
+      <select id="sel-zoom" title="預覽縮放">
+        <option value="fit">適配寬度</option>
+        <option value="fit-all">完整放入畫面</option>
+        <option value="0.25">25%</option>
+        <option value="0.35">35%</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+      </select>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="topbar-group">
+      <button type="button" id="btn-import-json-file">匯入 JSON</button>
+      <button type="button" id="btn-export-json">匯出 JSON</button>
+      <button type="button" id="btn-export-svg">匯出 SVG</button>
+      <button type="button" id="btn-export-png" class="btn-primary">匯出 PNG</button>
+      <button type="button" id="btn-export-zip" class="btn-accent">批次全站 ZIP</button>
+      <input type="file" id="file-json-import" accept=".json,application/json" style="display:none" />
+    </div>
+  </header>
+
+  <div class="main-body">
+    <aside class="sidebar">
+      <nav class="tabs">
+        <button type="button" class="tab-btn active" data-tab="route">路線與版面</button>
+        <button type="button" class="tab-btn" data-tab="stations">車站與轉乘</button>
+        <button type="button" class="tab-btn" data-tab="json">JSON</button>
+        <button type="button" class="tab-btn" data-tab="assets">圖示 / 字體</button>
+      </nav>
+
+      <div class="tab-content">
+        <!-- TAB 1: Route & Layout -->
+        <div class="tab-pane active" data-pane="route">
+          <div class="section-card">
+            <div class="section-title">基本資料與字體</div>
+            <div class="row-2">
+              <label>中文線名<input type="text" id="inp-line-zh" /></label>
+              <label>英文線名<input type="text" id="inp-line-en" /></label>
+            </div>
+            <div class="row-2">
+              <label>路線主色 / 反白字色
+                <div class="color-pair">
+                  <input type="color" id="inp-line-color" title="路線主色" />
+                  <input type="color" id="inp-line-fg" title="反白字色" />
+                </div>
+              </label>
+              <label>頂欄底色 / 畫布底色
+                <div class="color-pair">
+                  <input type="color" id="inp-header-color" title="頂欄底色" />
+                  <input type="color" id="inp-bg-color" title="畫布底色" />
+                </div>
+              </label>
+            </div>
+            <label>中文字體
+              <select id="sel-zh-font">
+                <option value="dfplisong">思源宋體 Medium</option>
+                <option value="mtrsung">MTR 宋 (MTRSung)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">頂欄顯示</div>
+            <label>頂欄模式
+              <select id="sel-header-mode">
+                <option value="title">路線膠囊</option>
+                <option value="mtr">圓角方牌（港鐵 Style）</option>
+                <option value="platform">月台編號 + 箭嘴 + 終點站</option>
+              </select>
+            </label>
+            <label class="inline-chk">
+              <input type="checkbox" id="chk-topleft-name" />
+              左上角顯示路線名稱
+            </label>
+
+            <div id="platform-fields" style="display:none; border-top:1px solid var(--border); padding-top:8px;">
+              <div class="row-2" style="margin-bottom:6px;">
+                <label>月台編號
+                  <input type="text" id="inp-plat-nums" placeholder="1 或 1, 2" />
+                </label>
+                <label>快速勾選
+                  <div class="plat-pills">
+                    <button type="button" class="plat-quick-btn" data-num="1">1</button>
+                    <button type="button" class="plat-quick-btn" data-num="2">2</button>
+                    <button type="button" class="plat-quick-btn" data-num="3">3</button>
+                    <button type="button" class="plat-quick-btn" data-num="4">4</button>
+                  </div>
+                </label>
+              </div>
+
+              <div class="row-2" style="margin-bottom:8px;">
+                <label>箭嘴位置
+                  <select id="sel-arrow-side">
+                    <option value="left">左邊</option>
+                    <option value="right">右邊</option>
+                  </select>
+                </label>
+                <label>箭嘴類型
+                  <select id="sel-arrow-type">
+                    <option value="angle">方向箭嘴</option>
+                    <option value="uturn-left">U 型掉頭（左）</option>
+                    <option value="uturn-right">U 型掉頭（右）</option>
+                    <option value="inv-u-left">倒 U 型（左）</option>
+                    <option value="inv-u-right">倒 U 型（右）</option>
+                    <option value="guide-left">路線導向（左）</option>
+                    <option value="guide-right">路線導向（右）</option>
+                    <option value="guide-ahead">路線導向（直行）</option>
+                    <option value="custom">自訂圖片</option>
+                  </select>
+                </label>
+              </div>
+              <select id="sel-custom-arrow" style="display:none; width:100%; margin-bottom:8px;"></select>
+
+              <div class="dial-wrapper" style="margin-bottom:8px;">
+                <div class="arrow-dial" id="arrow-dial" title="拖拉旋轉方向">
+                  <div class="dial-needle" id="dial-needle"></div>
+                  <div class="dial-center" id="dial-angle-read">180°</div>
+                </div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:5px;">
+                  <div class="dial-snaps">
+                    <button type="button" class="dial-snap-btn" data-angle="225">↖</button>
+                    <button type="button" class="dial-snap-btn" data-angle="270">↑</button>
+                    <button type="button" class="dial-snap-btn" data-angle="315">↗</button>
+                    <button type="button" class="dial-snap-btn" data-angle="0">→</button>
+                    <button type="button" class="dial-snap-btn" data-angle="180">←</button>
+                    <button type="button" class="dial-snap-btn" data-angle="135">↙</button>
+                    <button type="button" class="dial-snap-btn" data-angle="90">↓</button>
+                    <button type="button" class="dial-snap-btn" data-angle="45">↘</button>
+                  </div>
+                  <div class="pattern-grid">
+                    <button type="button" class="arrow-pattern-btn" data-ptype="uturn-left">↶ 左 U 型</button>
+                    <button type="button" class="arrow-pattern-btn" data-ptype="uturn-right">↷ 右 U 型</button>
+                    <button type="button" class="arrow-pattern-btn" data-ptype="guide-left">↰ 導向左</button>
+                    <button type="button" class="arrow-pattern-btn" data-ptype="guide-right">↱ 導向右</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row-2">
+                <label>終點站顯示
+                  <select id="sel-dest-scope">
+                    <option value="direction">依行車方向</option>
+                    <option value="all">全部終點站</option>
+                  </select>
+                </label>
+                <label>自訂終點文字
+                  <input type="text" id="inp-plat-dest" placeholder="往某站|to Station" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">車站與行車方向</div>
+            <label>當前車站（單擊圖上車站跳轉，雙擊倒轉方向）
+              <select id="sel-current-stn"></select>
+            </label>
+            <div class="row-2">
+              <label>行車方向
+                <select id="sel-direction">
+                  <option value="r">正向行駛</option>
+                  <option value="l">反向行駛</option>
+                  <option value="none">無（全線亮色）</option>
+                </select>
+              </label>
+              <label>當前站色塊圓角
+                <select id="sel-current-pill-radius">
+                  <option value="0">直角</option>
+                  <option value="12">微圓角</option>
+                  <option value="pill">圓膠囊</option>
+                </select>
+              </label>
+            </div>
+            <label class="inline-chk">
+              <input type="checkbox" id="chk-upward-active" /> <span id="lbl-upward-active">彩色部分永遠朝上</span>
+            </label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">畫布與版面</div>
+            <div class="row-3">
+              <label>寬度<input type="number" id="inp-canvas-w" min="800" max="4000" /></label>
+              <label>高度<input type="number" id="inp-canvas-h" min="1200" max="8000" /></label>
+              <label style="justify-content:flex-end;"><button type="button" id="btn-reset-canvas" class="btn-sm">重設預設</button></label>
+            </div>
+            <div class="row-2">
+              <label>Canvas 數量<input type="number" id="inp-canvas-count" min="1" max="20" /></label>
+              <label>版面模式
+                <select id="sel-layout-mode">
+                  <option value="auto">自動判斷</option>
+                  <option value="straight">強制打直</option>
+                  <option value="u">強制 U 型</option>
+                </select>
+              </label>
+            </div>
+            <div class="row-2">
+              <label>U 型門檻站數<input type="number" id="inp-u-threshold" min="6" max="40" /></label>
+              <label>U 型底拱站數<input type="number" id="inp-arch-count" min="1" max="7" /></label>
+            </div>
+            <label class="inline-chk">
+              <input type="checkbox" id="chk-strict-arch" />
+              多線膠囊避開 U 型底拱
+            </label>
+            <label>轉乘圖示位置
+              <select id="sel-icon-side">
+                <option value="between">色條與文字之間</option>
+                <option value="outer">文字最外側</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">頁腳與圖例</div>
+            <div class="row-2">
+              <label>製作者<input type="text" id="inp-illustrator" /></label>
+              <label>日期<input type="text" id="inp-date" /></label>
+            </div>
+            <label class="inline-chk"><input type="checkbox" id="chk-show-legend" /> 顯示「NR 城際鐵路站」圖例框</label>
+          </div>
+        </div>
+
+        <!-- TAB 2: Station Editor -->
+        <div class="tab-pane" data-pane="stations">
+          <div class="section-card">
+            <div class="section-title">選擇車站編輯</div>
+            <div id="stn-chip-list" class="stn-chips"></div>
+          </div>
+          <div class="section-card" id="stn-editor-body"></div>
+        </div>
+
+        <!-- TAB 3: JSON Editor -->
+        <div class="tab-pane" data-pane="json">
+          <div class="section-card">
+            <div class="section-title">JSON 匯入 / 編輯</div>
+            <textarea id="json-editor" spellcheck="false"></textarea>
+            <div id="json-error" class="error-text"></div>
+            <div class="row-actions">
+              <button type="button" id="btn-apply-json" class="btn-primary">套用 JSON 並重繪</button>
+              <button type="button" id="btn-format-json">排版格式化</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: Assets (Icons / Arrows / Fonts) -->
+        <div class="tab-pane" data-pane="assets">
+          <div class="section-card">
+            <div class="section-title">轉乘圖示 (icons/)</div>
+            <button type="button" id="btn-load-icons" class="btn-primary">選擇 icons/ 圖示檔案</button>
+            <input type="file" id="file-icons-input" accept=".png,.svg,.jpg,.jpeg,.webp" multiple style="display:none" />
+            <div id="icons-preview" class="asset-grid"></div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">自訂月台箭嘴 (arrows/)</div>
+            <button type="button" id="btn-load-arrows">選擇 arrows/ 箭嘴檔案</button>
+            <input type="file" id="file-arrows-input" accept=".png,.svg,.jpg,.jpeg,.webp" multiple style="display:none" />
+            <div id="arrows-preview" class="asset-grid"></div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">字體設定</div>
+            <div class="row-actions">
+              <button type="button" id="btn-load-zh-font">自訂中文字體</button>
+              <span id="font-zh-status" class="muted"></span>
+              <input type="file" id="file-zh-font" accept=".ttf,.otf,.woff,.woff2" style="display:none" />
+            </div>
+            <div class="row-actions">
+              <button type="button" id="btn-load-en-font">自訂英文字體</button>
+              <span id="font-en-status" class="muted"></span>
+              <input type="file" id="file-en-font" accept=".ttf,.otf,.woff,.woff2" style="display:none" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" id="btn-toggle-appendix" class="appendix-toggle">
+          <span>技術附錄與繪圖規格</span>
+          <span id="appendix-chevron">顯示 ▾</span>
+        </button>
+        <div id="tech-appendix" class="tech-appendix" style="display:none;">
+          <h4>字體封裝與字距微調</h4>
+          <ul>
+            <li>線上版港鐵模式內建 <code>思源宋體 Medium</code> (<code>SourceHanSerifTCMedium.woff2</code>) 及 <code>MTRSung</code> (<code>MTRSungBold.woff2</code>)；九鐵模式專屬綁定 <code>MHeiHK</code> (<code>MHeiHKMedium/Bold.woff2</code>) 及 <code>Casey KCRC</code> (<code>CaseyKCRC.woff2</code>)，由網頁動態載入並於匯出 PNG / SVG / ZIP 時自動內嵌。</li>
+            <li><code>MTRSung</code> 已轉為 TrueType 通過 OTS 驗證，並於 <code>GPOS/kern</code> 為大楷 <code>T/W/V/Y/K/F</code> 接續字母數字加上 <code>+7% (+70 units)</code> 字距；選用 <code>MTRSung</code> 時轉乘中文與站名橫壓至 <code>90%</code>。</li>
+            <li>自訂匯入字體暫存於本地 IndexedDB。</li>
+          </ul>
+          <h4>九廣鐵路 (KCRC) 繪圖規格</h4>
+          <ul>
+            <li>主線粗度 <code>44px</code>；車站外圓直徑 <code>73px</code>（路線同色 <code>13px</code> 框），未來站名稱深灰、不顯示「轉乘」字眼。</li>
+            <li>當前站改用直徑 <code>104px</code> 鮮黃色外框白底圓圈，配現代翼形箭嘴依行車方向指向上（U 型下行臂指向下）並放大加粗站名；國鐵站維持實心底加 NR 徽章。</li>
+            <li>每條轉乘路線配 <code>57×74</code> 路線色列車方牌（無九鐵 logo，白底列車、鮮黃色底改黑）；膠囊與轉乘橫條更幼細。開叉支綫採用嚴謹 <code>45°</code> 無圓弧轉角（中途站直置於轉角點），中途繞道側綫改為主線半寬（<code>22px</code>）實線配小圓弧轉角；已駛過段連站點置於單一 <code>&lt;g opacity="0.5"&gt;</code> 整體半透明複合層。</li>
+          </ul>
+          <h4>頂欄與箭嘴規格</h4>
+          <ul>
+            <li><code>mtr</code> 港鐵方牌模式：<code>rx=20px</code>，實測中英文真實寬度取較長者，令左右與上下淨留白相等；英文線名 <code>58px</code>，月台終點站英文 <code>77px</code>。</li>
+            <li>月台箭嘴依 RMG 4:3 比例（<code>arrowBox=194px</code>）；向左／向右角度及方向圖案自動切換頂欄左右放置位置。</li>
+            <li>左上角路線名以 SVG <code>getBBox()</code> 扣除字體虛框後檢測真正碰撞才橫壓避讓。</li>
+          </ul>
+          <h4>路線狀態與轉乘排版</h4>
+          <ul>
+            <li>當前站自動隱藏轉乘並以反白底突出；同色可轉乘路線自動隱藏並收縮膠囊；已駛過站統一變灰 <code>#a2aaad</code>（選「無」時全線保持亮色）。</li>
+            <li>開叉支線使用 C¹ 45° 圓弧接合，短側終點向下／向上對齊長側終點（如寶琳＝康城、羅湖＝落馬洲）。</li>
+            <li>直式首尾站設有 OSI／站內連通道時自動向上／向下延伸（U 型保持橫向）。水平跨站轉乘預設統一擺下面、靠原站轉乘字緣對齊（直式靠左 <code>+106s</code>、U 型右臂靠右 <code>-106s</code>），勾選「擺上面」且上方有直接轉乘時自動外推避讓。</li>
+          </ul>
+          <h4>JSON 與資源結構</h4>
+          <ul>
+            <li>相容 RMG <code>stn_list</code>（含 <code>branch</code>／<code>openJaw</code>／<code>siding</code>）與簡化 <code>stations</code> 陣列。</li>
+            <li>預設路線庫分「香港 (15)」與「都城 Minecraft (36，已忽略都鐵)」；單擊預覽圖車站跳轉、快速雙擊倒轉行車方向，調整預設 <code>1543×3375</code> 畫布高度仍維持固定預覽寬度。</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <main class="preview-pane">
+      <div class="status-bar" id="status-bar">載入中...</div>
+      <div class="viewport" id="viewport">
+        <div class="canvas-stage" id="canvas-stage"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="line-picker-modal" class="lp-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-label="快速套用預設路線">
+  <div class="lp-dialog">
+    <div class="lp-header">
+      <div class="lp-tabs">
+        <button type="button" class="lp-tab active" data-cat="hk">香港 <span class="lp-cnt" id="lp-cnt-hk"></span></button>
+        <button type="button" class="lp-tab" data-cat="tosh">虛擬 Minecraft（都城） <span class="lp-cnt" id="lp-cnt-tosh"></span></button>
+      </div>
+      <div class="lp-search-wrap">
+        <input type="text" id="lp-search" placeholder="搜尋中文 / 英文 / 簡稱..." autocomplete="off" />
+        <button type="button" id="lp-close" class="btn-xs" title="關閉 (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="lp-body" class="lp-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Bundled Fonts: self-contained WOFF2 inside index.html so all browsers/deployments & PNG/SVG exports work on any computer -->
+<script id="vrmg-bundled-fonts">
+window.VRMG_WEB_FONT_MANIFEST = {
+  sourceHanSerif: { path: "./fonts/SourceHanSerifTCMedium.woff2", family: "Source Han Serif TC", weight: "500" },
+  mtrsung:        { path: "./fonts/MTRSungBold.woff2",             family: "MTRSung",             weight: "400" },
+  mheihkMedium:   { path: "./fonts/MHeiHKMedium.woff2",            family: "MHeiHK",            weight: "500" },
+  mheihkBold:     { path: "./fonts/MHeiHKBold.woff2",              family: "MHeiHK",            weight: "700" },
+  caseyKcrc:      { path: "./fonts/CaseyKCRC.woff2",               family: "Casey KCRC",          weight: "400" }
+};
+window.VRMG_BUNDLED_FONTS = {};
+</script>
+<script src="js/presets.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/exporter.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

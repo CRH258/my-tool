@@ -1,0 +1,599 @@
+{
+  "version": "1.0",
+  "meta": {
+    "illustrator": "",
+    "date": "",
+    "legendText": {
+      "zh": "城際鐵路站",
+      "en": "Intercity Rail Terminal"
+    },
+    "showLegend": false
+  },
+  "line_name": [
+    "東鐵綫",
+    "East Rail Line"
+  ],
+  "theme": [
+    "hongkong",
+    "eal",
+    "#5aa1df",
+    "#ffffff"
+  ],
+  "headerColor": "#123254",
+  "bgColor": "#f1f1f1",
+  "zhFont": "mtrsung",
+  "headerMode": "platform",
+  "showTopLeftLineName": true,
+  "platform": {
+    "nums": [
+      "1"
+    ],
+    "arrowSide": "left",
+    "arrowType": "angle",
+    "arrowAngle": 180,
+    "destScope": "direction",
+    "customDest": ""
+  },
+  "canvas": {
+    "width": 1543,
+    "height": 3375,
+    "count": 1
+  },
+  "layout": {
+    "mode": "straight",
+    "uThreshold": 24,
+    "archCount": 3,
+    "strictArchNoCapsule": true
+  },
+  "direction": "r",
+  "current_stn_idx": "fotan",
+  "stn_list": {
+    "linestart": {
+      "parents": [],
+      "children": [
+        "adm"
+      ],
+      "branch": {
+        "right": [
+          "nonthrough",
+          ""
+        ]
+      }
+    },
+    "adm": {
+      "localisedName": {
+        "zh": "金鐘",
+        "en": "Admiralty"
+      },
+      "parents": [
+        "linestart"
+      ],
+      "children": [
+        "exh"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "twl",
+                  "#e2231a",
+                  "#ffffff"
+                ],
+                "name": [
+                  "荃灣綫",
+                  "Tsuen Wan Line"
+                ]
+              },
+              {
+                "theme": [
+                  "custom",
+                  "isl",
+                  "#007dc5",
+                  "#ffffff"
+                ],
+                "name": [
+                  "港島綫",
+                  "Island Line"
+                ]
+              },
+              {
+                "theme": [
+                  "custom",
+                  "sil",
+                  "#cbcd00",
+                  "#ffffff"
+                ],
+                "name": [
+                  "南港島綫",
+                  "South Island Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "exh": {
+      "localisedName": {
+        "zh": "會展",
+        "en": "Exhibition Centre"
+      },
+      "parents": [
+        "adm"
+      ],
+      "children": [
+        "hunghom"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "hunghom": {
+      "localisedName": {
+        "zh": "紅磡",
+        "en": "Hung Hom"
+      },
+      "parents": [
+        "exh"
+      ],
+      "children": [
+        "mongkok_e"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "tml",
+                  "#923011",
+                  "#ffffff"
+                ],
+                "name": [
+                  "屯馬綫",
+                  "Tuen Ma Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "mongkok_e": {
+      "localisedName": {
+        "zh": "旺角東",
+        "en": "Mong Kok East"
+      },
+      "parents": [
+        "hunghom"
+      ],
+      "children": [
+        "kowloontong"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "kowloontong": {
+      "localisedName": {
+        "zh": "九龍塘",
+        "en": "Kowloon Tong"
+      },
+      "parents": [
+        "mongkok_e"
+      ],
+      "children": [
+        "taiwai"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "ktl",
+                  "#00af41",
+                  "#ffffff"
+                ],
+                "name": [
+                  "觀塘綫",
+                  "Kwun Tong Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "taiwai": {
+      "localisedName": {
+        "zh": "大圍",
+        "en": "Tai Wai"
+      },
+      "parents": [
+        "kowloontong"
+      ],
+      "children": [
+        "shatin"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "tml",
+                  "#923011",
+                  "#ffffff"
+                ],
+                "name": [
+                  "屯馬綫",
+                  "Tuen Ma Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "shatin": {
+      "localisedName": {
+        "zh": "沙田",
+        "en": "Sha Tin"
+      },
+      "parents": [
+        "taiwai"
+      ],
+      "children": [
+        "fotan",
+        "racecourse"
+      ],
+      "branch": {
+        "right": [
+          "through",
+          "racecourse"
+        ]
+      },
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "fotan": {
+      "localisedName": {
+        "zh": "火炭",
+        "en": "Fo Tan"
+      },
+      "parents": [
+        "shatin"
+      ],
+      "children": [
+        "university"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "racecourse": {
+      "localisedName": {
+        "zh": "馬場",
+        "en": "Racecourse"
+      },
+      "localisedSecondaryName": {
+        "zh": "（只限賽馬日）",
+        "en": "(Racing Day Only)"
+      },
+      "parents": [
+        "shatin"
+      ],
+      "children": [
+        "university"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "university": {
+      "localisedName": {
+        "zh": "大學",
+        "en": "University"
+      },
+      "parents": [
+        "fotan",
+        "racecourse"
+      ],
+      "children": [
+        "taipomarket"
+      ],
+      "branch": {
+        "left": [
+          "through",
+          "racecourse"
+        ]
+      },
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "taipomarket": {
+      "localisedName": {
+        "zh": "大埔墟",
+        "en": "Tai Po Market"
+      },
+      "parents": [
+        "university"
+      ],
+      "children": [
+        "taiwo"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "taiwo": {
+      "localisedName": {
+        "zh": "太和",
+        "en": "Tai Wo"
+      },
+      "parents": [
+        "taipomarket"
+      ],
+      "children": [
+        "fanling"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "fanling": {
+      "localisedName": {
+        "zh": "粉嶺",
+        "en": "Fanling"
+      },
+      "parents": [
+        "taiwo"
+      ],
+      "children": [
+        "sheungshui"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "sheungshui": {
+      "localisedName": {
+        "zh": "上水",
+        "en": "Sheung Shui"
+      },
+      "parents": [
+        "fanling"
+      ],
+      "children": [
+        "lowu",
+        "kwutung"
+      ],
+      "branch": {
+        "right": [
+          "through",
+          "kwutung"
+        ]
+      },
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "lowu": {
+      "localisedName": {
+        "zh": "羅湖",
+        "en": "Lo Wu"
+      },
+      "parents": [
+        "sheungshui"
+      ],
+      "children": [
+        "lineend"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "kwutung": {
+      "localisedName": {
+        "zh": "古洞",
+        "en": "Kwu Tung"
+      },
+      "parents": [
+        "sheungshui"
+      ],
+      "children": [
+        "lokmachau"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "nol",
+                  "#555555",
+                  "#ffffff"
+                ],
+                "name": [
+                  "北環綫",
+                  "Northern Link"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "lokmachau": {
+      "localisedName": {
+        "zh": "落馬洲",
+        "en": "Lok Ma Chau"
+      },
+      "parents": [
+        "kwutung"
+      ],
+      "children": [
+        "lineend"
+      ],
+      "special": {
+        "intercityTerminal": false
+      },
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "lineend": {
+      "parents": [
+        "lowu",
+        "lokmachau"
+      ],
+      "children": [],
+      "branch": {
+        "left": [
+          "through",
+          "lokmachau"
+        ]
+      }
+    }
+  }
+}

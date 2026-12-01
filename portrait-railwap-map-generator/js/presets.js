@@ -1,0 +1,850 @@
+/**
+ * Built-in presets, line palette, and fallback SVG facility/arrow icons.
+ * Mirrors railmapgen/rmg's data conventions while supporting vertical MTR station display.
+ */
+(function (global) {
+    'use strict';
+
+    const DEFAULT_ICON_SVGS = {
+        hsr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-29.339 0 58.678 58.678" fill="CURRENT_INK"><path d="M-29.339 0h58.678v58.678h-58.678z"/><path fill="#fff" d="M-28.657 40.339 24.74 9.309l.493.847-53.398 31.03z"/><path fill="#fff" d="M-23.568 48.99c-2.174-3.894 2.57-10.526 4.85-13.725l.173-.248a83.008 83.008 0 0 1 7.393-9.285A97.384 97.384 0 0 1-.07 15.774C6.981 9.73 15.762 9.898 16.377 9.88l11.785-.957.276 17.42L16.911 36.93c-.36.394-5.553 5.863-18.102 11.035-6.752 2.783-11.877 4.146-15.66 4.146-3.301 0-5.561-1.049-6.717-3.12m51.682-19.377L3.087 58.31l3.156.199 22.002-28.076-.131-.819z"/><path d="M19.708 11.63a.943.943 0 0 0-.175-.227c-.752-.937-2.988-1.259-5.933-.793a25.984 25.984 0 0 0-9.996 3.032 98.53 98.53 0 0 0-12.22 10.072c-3.176 3.487-4.646 6.388-3.623 7.584 1.84 2.166 13.753.716 22.007-6.066 9.035-7.42 10.718-11.577 9.94-13.602"/><path fill="#fff" d="M5.313 13.828c5.66-2.842 11.28-2.856 12.15-1.213.883 1.652-2.998 5.303-8.656 8.128-5.648 2.837-10.947 3.805-11.82 2.15-.873-1.64 2.668-6.237 8.326-9.065"/><path d="M28.77 25.051C11.938 45.759-11.96 51.089-11.96 51.089c11-6.73 12.769-8.111 18.968-18.01 8.364-13.351 21.778-21.549 21.912-21.63 0 0-.068 13.5-.15 13.602"/><path fill="#fff" d="m-2.152 26.712 9.705-2.814a6.228 6.228 0 0 1-1.994 2.759 25.573 25.573 0 0 1-6.697 3.405 11.782 11.782 0 0 1-5.5.783Zm-7.598-.719a18.377 18.377 0 0 1 3.891-3.976 6.665 6.665 0 0 0-.309 2.213l-4.39 4.83a6.182 6.182 0 0 1 .808-3.067m3.567 32.318 34.307-31.565-.067-.889-35.814 32.75 1.574-.296zm37-45.935a68.678 68.678 0 0 0-12.602 9.542c-8.15 7.745-12.11 15.26-9.855 16.091 2.248.816 10.678-4.782 18.836-12.543a94.322 94.322 0 0 0 4.926-5.024Z"/><path d="M33.737 11.843a40.87 40.87 0 0 0-10 7.096c-5.904 5.437-9.486 11.105-7.848 11.742 1.657.631 8.289-3.955 14.188-9.401a61.766 61.766 0 0 0 4.617-4.705ZM-16.66 42.956a9.87 9.87 0 0 0-5.754-1.895c-.113.22-.223.44-.33.662a9.45 9.45 0 0 1 5.695 1.75 6.279 6.279 0 0 1 2.61 6.304 10.165 10.165 0 0 1-.598 2.228c.238-.023.481-.053.725-.087.783-2.249 1.394-6.184-2.348-8.962"/></svg>`,
+        railway: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="CURRENT_INK"/><path d="M20 12h24c4.4 0 8 3.6 8 8v19c0 4.4-3.6 8-8 8H20c-4.4 0-8-3.6-8-8V20c0-4.4 3.6-8 8-8zm-1 8v12h26V20H19zm5 17a3.2 3.2 0 100 6.4 3.2 3.2 0 000-6.4zm16 0a3.2 3.2 0 100 6.4 3.2 3.2 0 000-6.4z" fill="#fff"/><path d="M21 46l-6 10h6.5l4.5-10m12 0l4.5 10H49l-6-10" fill="#fff"/></svg>`,
+        nr: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="CURRENT_INK"/><path fill="#ffffff" fill-rule="evenodd" d="M 5,7 H 19 L 44,32 V 7 H 93 V 21 L 63,51 L 95,83 L 85,93 L 58,66 V 93 H 44 V 52 L 19,27 V 93 H 5 Z M 58,21 H 73 L 58,36 Z"/></svg>`,
+        airport: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-29.339 0 58.678 58.678" fill="CURRENT_INK"><path d="M-29.35 0h58.7v58.7h-58.7z"/><path fill="#fff" d="M.007 6.745c1.711.013 3.111 2.532 3.111 4.24v10.338s17.106 15.435 17.358 15.666a1.145 1.145 0 0 1 .488 1.152v2.833c0 .65-.45.61-.695.467-.334-.12-17.15-8.863-17.15-8.863-.005 1.458-.798 9.006-1.327 13.304 0 0 4.61 2.457 4.7 2.52.333.269.351.36.351.853v2c0 .478-.352.429-.51.325L.64 49.659a2.56 2.56 0 0 0-.633-.127 2.317 2.317 0 0 0-.666.127s-5.477 1.859-5.672 1.92c-.185.105-.523.154-.523-.323v-2.001c0-.493.03-.584.367-.852.086-.064 4.678-2.521 4.678-2.521-.524-4.298-1.307-11.846-1.325-13.304 0 0-16.822 8.744-17.148 8.863-.217.143-.69.184-.69-.467V38.14a1.162 1.162 0 0 1 .473-1.152c.276-.231 17.365-15.666 17.365-15.666V10.986c0-1.71 1.403-4.228 3.141-4.241"/></svg>`,
+        disney: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-29.339 0 58.678 58.678" fill="CURRENT_INK"><path d="M-29.35 0h58.7v58.7h-58.7z"/><path fill="#fff" d="M16.646 7.984a9.802 9.802 0 0 0-9.8 9.801 9.7 9.7 0 0 0 .342 2.582c.002.026.002.055.002.093a.318.318 0 0 1-.315.318.677.677 0 0 1-.128-.02 15.715 15.715 0 0 0-13.498 0 .61.61 0 0 1-.122.02.318.318 0 0 1-.322-.318v-.067a9.626 9.626 0 0 0 .357-2.608 9.803 9.803 0 1 0-9.797 9.8 10.104 10.104 0 0 0 2.308-.27h.054a.311.311 0 0 1 .315.317.324.324 0 0 1-.02.12 15.726 15.726 0 1 0 29.704 7.216 15.837 15.837 0 0 0-1.746-7.23.184.184 0 0 1-.028-.106.316.316 0 0 1 .32-.318h.058a10.16 10.16 0 0 0 2.316.271 9.8 9.8 0 0 0 0-19.6"/></svg>`,
+        np360: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="270.1 270.4 58.678 58.678" fill="CURRENT_INK"><path d="M270.1 270.4h58.7v58.7h-58.7z"/><path fill="#FFF" d="m277.2 274.7 20.2 5.4v-1.5l-20.2-5.4zm24.2 6.5 20.3 5.4v-1.5l-20.3-5.4z"/><path fill="#FFF" d="M312.4 326c0 .1-.2.2-.3.2H311c-.2 0-.3-.1-.3-.3v-.1l.8-2.4h-23.9l.8 2.4v.1c0 .2-.1.3-.3.3H287c-.1 0-.3-.1-.3-.2l-3.8-13.9c-1-3.6-.3-8.2.4-10.5l4.7-14.9c.2-.8.5-.9.8-.9h1.2l-.4 1.2h8.7v-10.2c0-.2.2-.4.4-.4h1.8c.2 0 .4.2.4.4V287h8.7l-.4-1.2h1.2c.3 0 .6.1.8.9l4.7 14.9c.7 2.3 1.4 6.8.4 10.5l-3.9 13.9z"/><path d="M288.4 289.9v19c0 .3-.2.5-.5.5h-4c-.3-3.2.4-6 1-8.3l3.5-11.2zm22.1 0v19c0 .3.2.5.5.5h4c.3-3.2-.4-6-1-8.3l-3.5-11.2zm-20.1 0h7.7c.3 0 .5.2.5.5v18.5c0 .3-.2.5-.5.5h-7.7c-.3 0-.5-.2-.5-.5v-18.5c0-.2.3-.5.5-.5m10.3 0h7.8c.3 0 .5.2.5.5v18.5c0 .3-.2.5-.5.5h-7.8c-.3 0-.5-.2-.5-.5v-18.5c0-.2.2-.5.5-.5"/></svg>`,
+        lightrail: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><rect width="500" height="500" fill="CURRENT_INK"/><path fill="#ffffff" d="M322.9,448.6l18.4,36.3h24.9l-29.5-36.3H322.9z M203.3,437.6h-1.8c3.5,0,5.6,0,5.6,0l0,0h88.9v-15.6h-92.6 V437.6z M132.2,485h24.9l19.7-36.3h-13.8L132.2,485z M390.4,129.8c0-24.4-27.4-34.1-27.4-34.1l-7-18.3l-108-0.1l-0.3,0.3l-2-0.1 l-2,0.1l-0.3-0.3l-100.6-0.1l-6.3,18.4c0,0-15,9.3-27.2,34.2c0,0,0.3,252.7,0.3,265.4c0,1,0.2,2.2,0.5,3.4 c1.8,18.5,15.5,33.9,33.5,37.1c2.7,1.1,5.3,1.7,7.8,1.7c13.7,0,27,0,36,0.1v-30.7h125.3v30.3h16.3l0,0.7c0,0,1.1-0.4,21.8-0.4 c4.1,0,8.2-1.5,12-3.9c13.7-5.3,24.7-18.3,26.7-33.4c0.9-2.3,1.5-4,1.5-4.9C390.9,376.8,390.4,129.8,390.4,129.8z M132.6,313.3 c0,0-7.7-5.5-7.7-15.6l-0.1-124.8c0-13.7,7.9-15.7,7.9-15.7c8.6,0,7.8,7,7.8,15.6v132.7C140.5,314.1,141.2,313.3,132.6,313.3z M202.8,357.4v10.4c0,3.8-1.4,6.9-5.2,6.9h-23.2c-0.6,0.1-1.2,0.2-1.8,0.2c-0.6,0-1.1-0.1-1.7-0.2h-0.5c-0.1,0-0.2-0.1-0.3-0.1 c-0.4-0.1-0.7-0.2-1-0.3c-0.1,0-0.2,0-0.3-0.1c-5.6-1.7-13.3-10.7-13.3-16.9c0-0.2,0.1-6.5,0.1-6.7v6.8c0-3.8,1.6-13,5.4-13h7.6 c0.2,0,0.4-0.1,0.6-0.1c0.2,0,0.4,0.1,0.6,0.1H201C204.9,344.4,202.8,353.5,202.8,357.4z M331,374.2c-0.1,0-0.2,0-0.3,0.1 c-0.3,0.1-0.7,0.2-1,0.3c-0.1,0-0.2,0.1-0.3,0.1h-0.5c-0.6,0.1-1.1,0.2-1.7,0.2c-0.6,0-1.2-0.1-1.8-0.2h-23.2 c-3.8,0-5.2-3.1-5.2-6.9v-10.4c0-3.8-2.1-13,1.7-13h31.3c0.2,0,0.4-0.1,0.6-0.1c0.2,0,0.4,0.1,0.6,0.1h7.6c3.8,0,5.4,9.1,5.4,13 v-6.8c0,0.2,0.1,6.5,0.1,6.7C344.3,363.5,336.7,372.5,331,374.2z M344.7,155.8c0,0,0,0.1,0,0.2v140.6c0,0.1,0,0.1,0,0.2v7.8 c0,4.3-3.5,7.8-7.8,7.8h-15.6c0,0,0,0,0,0h-62.2c-0.6,0-1.1-0.1-1.7-0.2c-0.6,0.1-1.1,0.2-1.7,0.2h-91.9c-4.3,0-7.8-3.5-7.8-7.8 v-6.1c-0.1-0.6-0.2-1.1-0.2-1.7v-141c0-0.6,0.1-1.1,0.2-1.7v-6c0-4.3,3.5-7.8,7.8-7.8h6.5c0.4,0,0.7-0.1,1.1-0.1h84.3 c0.4,0,0.7,0.1,1.1,0.1h1.1c0.4,0,0.7-0.1,1.1-0.1h70c0.4,0,0.8,0.1,1.1,0.1h6.7c4.3,0,7.8,3.5,7.8,7.8L344.7,155.8L344.7,155.8z M374.9,297.7c0,10-8.2,15.6-8.2,15.6c-8.6,0-8,0.8-8-7.8V172.7c0-8.6-0.8-15.6,7.8-15.6c0,0,8.4,2,8.4,15.7L374.9,297.7z M297.2,30.4c0,0,12.2-1.1,18.3,7.5c6.2,8.6,2.5-22.9-11.1-22.9H189.2c-13.6,0-17.3,31.5-11.1,22.9c6.2-8.6,16.9-7.5,16.9-7.5 l48.2,46.9l4.8,0L297.2,30.4z M245.6,65.9l-0.8-0.9v0.2l-36.5-34.8l38.5,0l36.5,0l-37,34.8v-0.2L245.6,65.9z M314.7,126.3H185.3 V92.4h129.4V126.3z"/></svg>`,
+        ferry: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="CURRENT_INK"/><path d="M21 13h22v12H21V13zm-9 16h40l-6 14H18l-6-14z" fill="#fff"/><path d="M9 51c4.5-3.5 9-3.5 13.5 0s9 3.5 13.5 0 9-3.5 19 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`,
+        bus: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="CURRENT_INK"/><path d="M18 12h28c4.4 0 8 3.6 8 8v21c0 4.4-3.6 8-8 8v5h-6.5v-5h-15v5H18v-5c-4.4 0-8-3.6-8-8V20c0-4.4 3.6-8 8-8zm-1 9v12h30V21H17zm4 17a3 3 0 100 6 3 3 0 000-6zm22 0a3 3 0 100 6 3 3 0 000-6z" fill="#fff"/></svg>`,
+    };
+
+    const DEFAULT_ARROW_SVGS = {
+        left: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><path d="M60,120 L0,60 L60,0 H100 L55,45 H160 V75 H55 L100,120 Z" fill="#ffffff"/></svg>`,
+        right: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><path d="M100,120 L160,60 L100,0 H60 L105,45 H0 V75 H105 L60,120 Z" fill="#ffffff"/></svg>`,
+        back: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><path d="M120,100 L60,160 L0,100 V60 L45,105 V0 H75 V105 L120,60 Z" fill="#ffffff"/></svg>`,
+    };
+
+    const LINE_PALETTE = [
+        // 1. 香港（HK MTR & 跨境 / 接駁）
+        { category: 'hk', id: 'ktl', abbr: 'KTL', zh: '觀塘綫', en: 'Kwun Tong Line', color: '#00af41', fg: '#ffffff' },
+        { category: 'hk', id: 'twl', abbr: 'TWL', zh: '荃灣綫', en: 'Tsuen Wan Line', color: '#e2231a', fg: '#ffffff' },
+        { category: 'hk', id: 'isl', abbr: 'ISL', zh: '港島綫', en: 'Island Line', color: '#007dc5', fg: '#ffffff' },
+        { category: 'hk', id: 'sil', abbr: 'SIL', zh: '南港島綫', en: 'South Island Line', color: '#cbcd00', fg: '#132647' },
+        { category: 'hk', id: 'tkl', abbr: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', color: '#7d499d', fg: '#ffffff' },
+        { category: 'hk', id: 'tcl', abbr: 'TCL', zh: '東涌綫', en: 'Tung Chung Line', color: '#f7943e', fg: '#ffffff' },
+        { category: 'hk', id: 'drl', abbr: 'DRL', zh: '迪士尼綫', en: 'Disneyland Resort Line', color: '#f173ac', fg: '#ffffff', facility: 'disney' },
+        { category: 'hk', id: 'ael', abbr: 'AEL', zh: '機場快綫', en: 'Airport Express', color: '#00888a', fg: '#ffffff', facility: 'airport' },
+        { category: 'hk', id: 'eal', abbr: 'EAL', zh: '東鐵綫', en: 'East Rail Line', color: '#5aa1df', fg: '#ffffff' },
+        { category: 'hk', id: 'tml', abbr: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', color: '#923011', fg: '#ffffff' },
+        { category: 'hk', id: 'nol', abbr: 'NOL', zh: '北環綫', en: 'Northern Link', color: '#555555', fg: '#ffffff' },
+        { category: 'hk', id: 'lrt', abbr: 'LRT', zh: '輕鐵', en: 'Light Rail', color: '#d3a809', fg: '#ffffff' },
+        { category: 'hk', id: 'hsr', abbr: 'HSR', zh: '高速鐵路', en: 'High Speed Rail', color: '#9d968d', fg: '#ffffff', facility: 'hsr' },
+        { category: 'hk', id: 'cr', abbr: 'CR', zh: '城際鐵路', en: 'Intercity Rail', color: '#123254', fg: '#ffffff', facility: 'nr' },
+        { category: 'hk', id: 'np360', abbr: 'NP360', zh: '昂坪360', en: 'Ngong Ping 360', color: '#5b7285', fg: '#ffffff', facility: 'np360' },
+
+        // 2. 虛擬嘅 Minecraft 伺服器（都城 To Shing Railway）— 已忽略都鐵XX綫
+        { category: 'tosh', id: 'gol', abbr: 'GOL', zh: '金沙綫', en: 'Goldenshore Line', color: '#8C2B57', fg: '#ffffff' },
+        { category: 'tosh', id: 'nsl', abbr: 'NSL', zh: '南北綫', en: 'North South Line', color: '#BE2D28', fg: '#ffffff' },
+        { category: 'tosh', id: 'ewl', abbr: 'EWL', zh: '東西綫', en: 'East West Line', color: '#56AF43', fg: '#ffffff' },
+        { category: 'tosh', id: 'nel', abbr: 'NEL', zh: '東北綫', en: 'North East Line', color: '#006400', fg: '#ffffff' },
+        { category: 'tosh', id: 'sml', abbr: 'SML', zh: '城門綫', en: 'Shing Mun Line', color: '#6B4C7C', fg: '#ffffff' },
+        { category: 'tosh', id: 'csl', abbr: 'CSL', zh: '中沙綫', en: 'Chung Sha Line', color: '#3C89BD', fg: '#ffffff' },
+        { category: 'tosh', id: 'swl', abbr: 'SWL', zh: '星湖綫', en: 'Shing Wu Line', color: '#B5BD00', fg: '#ffffff' },
+        { category: 'tosh', id: 'tol', abbr: 'TOL', zh: '都城綫', en: 'To Shing Line', color: '#F09937', fg: '#ffffff' },
+        { category: 'tosh', id: 'aex', abbr: 'AEX', zh: '天際快綫', en: 'AeroExpress', color: '#355F65', fg: '#ffffff', facility: 'airport' },
+        { category: 'tosh', id: 'tll', abbr: 'TLL', zh: '都環綫', en: 'To Shing Loop Line', color: '#2B5EBE', fg: '#ffffff' },
+        { category: 'tosh', id: 'wcl', abbr: 'WCL', zh: '橫中綫', en: 'Wang Chung Line', color: '#CBA036', fg: '#ffffff' },
+        { category: 'tosh', id: 'msl', abbr: 'MSL', zh: '文沙綫', en: 'Man Sha Line', color: '#A37B4B', fg: '#ffffff' },
+        { category: 'tosh', id: 'crl', abbr: 'CRL', zh: '漠北綫', en: 'Mok Pak Line', color: '#9A3B26', fg: '#ffffff' },
+        { category: 'tosh', id: 'til', abbr: 'TIL', zh: '天沙綫', en: 'Tin Sha Line', color: '#70C1B3', fg: '#132647' },
+        { category: 'tosh', id: 'cwl', abbr: 'CWL', zh: '中西綫', en: 'Centwest Line', color: '#A9CFEF', fg: '#132647' },
+        { category: 'tosh', id: 'frl', abbr: 'FRL', zh: '奇妙綫', en: 'Fairyland Resort Line', color: '#CA82AB', fg: '#ffffff' },
+        { category: 'tosh', id: 'tsl', abbr: 'TSL', zh: '通城綫', en: 'Tung Shing Line', color: '#8546B9', fg: '#ffffff' },
+        { category: 'tosh', id: 'ysl', abbr: 'YSL', zh: '旭新綫', en: 'Yuk San Line', color: '#F0837A', fg: '#ffffff' },
+        { category: 'tosh', id: 'hol', abbr: 'HOL', zh: '星空綫', en: 'Shing Hung Line', color: '#F8AFC3', fg: '#132647' },
+        { category: 'tosh', id: 'h-ktl', abbr: 'H-KTL', zh: '高速啟都綫', en: 'HSR Kai To Line', color: '#AC9DCC', fg: '#ffffff', facility: 'hsr' },
+        { category: 'tosh', id: 'h-cyl', abbr: 'H-CYL', zh: '高速洲榕綫', en: 'HSR Chau Yung Line', color: '#92C9AB', fg: '#132647', facility: 'hsr' },
+        { category: 'tosh', id: 'h-mtl', abbr: 'H-MTL', zh: '高速文塘綫', en: 'HSR Man Tong Line', color: '#B6ABA4', fg: '#ffffff', facility: 'hsr' },
+        { category: 'tosh', id: 'h-hsl', abbr: 'H-HSL', zh: '高速虹沙綫', en: 'HSR Hung Sha Line', color: '#B67C91', fg: '#ffffff', facility: 'hsr' },
+        { category: 'tosh', id: 'h-ocl', abbr: 'H-OCL', zh: '高速群海綫', en: 'HSR Ocean Line', color: '#77ABB6', fg: '#ffffff', facility: 'hsr' },
+        { category: 'tosh', id: 'yht', abbr: 'YHT', zh: '圓坑電車系統', en: 'Yuen Hang Tramways', color: '#A4C2F4', fg: '#132647' },
+        { category: 'tosh', id: 'mflr', abbr: 'MFLR', zh: '萬峯輕鐵', en: 'Man Fung LR', color: '#40B3AD', fg: '#ffffff' },
+        { category: 'tosh', id: 'gslr', abbr: 'GSLR', zh: '金沙輕鐵', en: 'Goldenshore LR', color: '#FFD700', fg: '#132647' },
+        { category: 'tosh', id: 'nwlr', abbr: 'NWLR', zh: '西北環輕鐵捷運', en: 'Northwestern LRT', color: '#10E563', fg: '#132647' },
+        { category: 'tosh', id: 'psum', abbr: 'PSUM', zh: '北商都市單軌電車', en: 'Pak Sheung Urban Monorail', color: '#2843BA', fg: '#ffffff' },
+        { category: 'tosh', id: 'wtlr', abbr: 'WTLR', zh: '湖店輕鐵', en: 'Wo Tin LRT', color: '#33AA66', fg: '#ffffff' },
+        { category: 'tosh', id: 'wtnt', abbr: 'WTNT', zh: '湖店新交通', en: 'Wo Tin New Transit', color: '#FFA500', fg: '#132647' },
+        { category: 'tosh', id: 'rdug', abbr: 'RDUG', zh: '科研捷運地鐵測試綫', en: 'RD Metro Underground Test Line', color: '#CC0000', fg: '#ffffff' },
+        { category: 'tosh', id: 'rdbm', abbr: 'RDBM', zh: '科研捷運跨座式單軌測試綫', en: 'RD Metro Straddle-beam Monorail Test Line', color: '#4E4ED9', fg: '#ffffff' },
+        { category: 'tosh', id: 'rdsm', abbr: 'RDSM', zh: '科研捷運懸掛式單軌測試綫', en: 'RD Metro Suspended Monorail Test Line', color: '#8497D8', fg: '#ffffff' },
+        { category: 'tosh', id: 'rdlr', abbr: 'RDLR', zh: '科研捷運輕鐵測試綫', en: 'RD Metro Light Rail Test Line', color: '#E078C2', fg: '#ffffff' },
+        { category: 'tosh', id: 'rdhs', abbr: 'RDHS', zh: '科研捷運高鐵測試綫', en: 'RD Metro High Speed Rail Test Line', color: '#BBEFB9', fg: '#132647', facility: 'hsr' },
+    ];
+
+    function buildLinearStnList(stations) {
+        const list = {
+            linestart: { parents: [], children: [] },
+            lineend: { parents: [], children: [] },
+        };
+        if (!stations.length) {
+            list.linestart.children = ['lineend'];
+            list.lineend.parents = ['linestart'];
+            return list;
+        }
+        stations.forEach((s, idx) => {
+            const id = s.id || `stn_${String(idx + 1).padStart(2, '0')}`;
+            const prevId = idx === 0 ? 'linestart' : stations[idx - 1].id || `stn_${String(idx).padStart(2, '0')}`;
+            const nextId = idx === stations.length - 1 ? 'lineend' : stations[idx + 1].id || `stn_${String(idx + 2).padStart(2, '0')}`;
+            list[id] = {
+                localisedName: { zh: s.zh, en: s.en },
+                ...(s.secZh || s.secEn ? { localisedSecondaryName: { zh: s.secZh || '', en: s.secEn || '' } } : {}),
+                parents: [prevId],
+                children: [nextId],
+                special: {
+                    intercityTerminal: Boolean(s.nr),
+                    noServiceType: s.noServiceType || null,
+                },
+                facility: s.facility || '',
+                transfer: {
+                    tick_direc: s.tick_direc || 'r',
+                    paid_area: s.paid_area !== undefined ? s.paid_area : true,
+                    groups: s.groups || [{ lines: [] }],
+                },
+            };
+        });
+        const firstId = stations[0].id || 'stn_01';
+        const lastId = stations[stations.length - 1].id || `stn_${String(stations.length).padStart(2, '0')}`;
+        list.linestart.children = [firstId];
+        list.lineend.parents = [lastId];
+        return list;
+    }
+
+    const line = (id, zh, en, color, facility, noTick = false) => ({
+        theme: ['custom', id, color, '#ffffff'],
+        name: [zh, en],
+        ...(facility ? { facility } : {}),
+        ...(noTick ? { noTick: true } : {}),
+    });
+
+    const PRESET_SHING_WU = {
+        version: '1.0',
+        meta: {
+            illustrator: 'Illustrator: pzmy258',
+            date: '2026/11/22',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: true,
+        },
+        line_name: ['星湖綫', 'Shing Wu Line'],
+        theme: ['custom', 'swl', '#8ec007', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'title',
+        showTopLeftLineName: false,
+        platform: { num: '1', arrow: 'left', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'l',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            {
+                zh: '圓坑', en: 'Yuen Hang', nr: true,
+                groups: [{
+                    lines: [
+                        line('csl', '中沙綫', 'Chung Sha Line', '#378abc'),
+                        line('tsl', '通城綫', 'Tung Shing Line', '#8549ad'),
+                        line('ewl', '東西綫', 'East West Line', '#53bb30'),
+                        line('cwl', '中西綫', 'Centwest Line', '#a8cff0'),
+                    ],
+                }],
+            },
+            { zh: '都城大學', en: 'University of TS' },
+            { zh: '半沙村', en: 'Pun Sha Chuen' },
+            { zh: '入海峽', en: 'New Horizons', groups: [{ lines: [line('lpl', '都環綫', 'Loop Line', '#1e5cc1')] }] },
+            { zh: '花咲', en: 'Hanasaki', groups: [{ lines: [line('tns', '天沙綫', 'Tin Sha Line', '#66c7b4')] }] },
+            { zh: '幸福', en: 'Han Fuk', groups: [{ lines: [line('hmt', '高速文塘綫', 'HSR Man Tong Line', '#b4aba6')] }] },
+            { zh: '景文', en: 'Keng Man', groups: [{ lines: [line('msl', '文沙綫', 'Man Sha Line', '#b27443')] }] },
+            { zh: '沙河頂', en: 'Sha Ho Teng' },
+            {
+                zh: '金沙島', en: 'Gilded Island',
+                groups: [{
+                    lines: [
+                        line('crl', '中鐵綫', 'Central Rail Line', '#9b3b25'),
+                        line('csl', '中沙綫', 'Chung Sha Line', '#378abc'),
+                    ],
+                }],
+            },
+            { zh: '金東', en: 'East Goldenshore', groups: [{ lines: [line('csl', '中沙綫', 'Chung Sha Line', '#378abc')] }] },
+            {
+                zh: '金沙', en: 'Goldenshore', nr: true, paid_area: true,
+                groups: [
+                    {
+                        lines: [
+                            line('gsl', '金沙綫', 'Goldenshore Line', '#842c54'),
+                            line('nsl', '南北綫', 'North South Line', '#cc272e'),
+                            line('csl', '中沙綫', 'Chung Sha Line', '#378abc'),
+                        ],
+                    },
+                    {
+                        name: ['都城', 'To Shing'],
+                        nameAbove: true,
+                        lines: [
+                            line('aex', '天際快綫', 'AeroExpress', '#335e6e'),
+                            line('tos', '都城綫', 'To Shing Line', '#ee9b33'),
+                        ],
+                    },
+                ],
+            },
+            { zh: '會展', en: 'Central CEC', groups: [{ lines: [line('csl', '中沙綫', 'Chung Sha Line', '#378abc')] }] },
+            { zh: '小樹林', en: 'Siu Shue Lam', groups: [{ lines: [line('crl', '中鐵綫', 'Central Rail Line', '#9b3b25')] }] },
+            {
+                zh: '安和', en: 'Harmony',
+                groups: [{
+                    lines: [
+                        line('lpl', '都環綫', 'Loop Line', '#1e5cc1'),
+                        line('crl', '中鐵綫', 'Central Rail Line', '#9b3b25'),
+                        line('wcl', '橫中綫', 'Wang Chung Line', '#cfa424'),
+                    ],
+                }],
+            },
+            { zh: '桂湖', en: 'Kwai Wu', groups: [{ lines: [line('wcl', '橫中綫', 'Wang Chung Line', '#cfa424')] }] },
+            { zh: '黃浥塘', en: 'Wong Yap Tong' },
+            { zh: '科大·大寶冰室', en: "TSUST / Mrs Po's Café" },
+            {
+                zh: '都港', en: 'To Kong',
+                groups: [{
+                    lines: [
+                        line('aex', '天際快綫', 'AeroExpress', '#335e6e'),
+                        line('tos', '都城綫', 'To Shing Line', '#ee9b33'),
+                        line('csl', '中沙綫', 'Chung Sha Line', '#378abc'),
+                    ],
+                }],
+            },
+        ]),
+    };
+
+    const PRESET_CHUNG_SHA = {
+        version: '1.0',
+        meta: {
+            illustrator: 'Illustrator: pzmy258',
+            date: '2026/11/22',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: true,
+        },
+        line_name: ['中沙綫', 'Chung Sha Line'],
+        theme: ['custom', 'csl', '#378abc', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'title',
+        showTopLeftLineName: false,
+        platform: { num: '1', arrow: 'left', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'r',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '富樂', en: 'Fortuna' },
+            { zh: '棠礦', en: 'Tong Kwong' },
+            { zh: '鶴仙', en: 'Hok Sin' },
+            {
+                zh: '西北環', en: 'Northwestern', nr: true,
+                groups: [{
+                    lines: [
+                        line('sml', '城門綫', 'Shing Mun Line', '#7d4088'),
+                        line('wcl', '橫中綫', 'Wang Chung Line', '#cfa424'),
+                        line('cwl', '中西綫', 'Centwest Line', '#a8cff0'),
+                    ],
+                }],
+            },
+            { zh: '華神', en: 'Wah San' },
+            { zh: '萬森', en: 'Mansion', groups: [{ lines: [line('nel', '東北綫', 'Northeast Line', '#036900')] }] },
+            { zh: '槐葉', en: 'Wai Yip' },
+            { zh: '鄭和', en: 'Tseng Wo' },
+            {
+                zh: '都港', en: 'To Kong',
+                groups: [{
+                    lines: [
+                        line('swl', '星湖綫', 'Shing Wu Line', '#8ec007'),
+                        line('tos', '都城綫', 'To Shing Line', '#ee9b33'),
+                        line('aex', '天際快綫', 'AeroExpress', '#335e6e'),
+                    ],
+                }],
+            },
+            { zh: '科技樹', en: 'Cybertree' },
+            { zh: '摩根', en: 'Mogen' },
+            { zh: '書局中心', en: 'Bookshop Centre', groups: [{ lines: [line('hkt', '高速啟都綫', 'HSR Kai To Line', '#9681a9')] }] },
+            { zh: '真光', en: 'True Light' },
+            { zh: '離秋', en: 'Lei Chau', groups: [{ lines: [line('lpl', '都環綫', 'Loop Line', '#1e5cc1')] }] },
+            { zh: '街市', en: 'Central Market' },
+            { zh: '會展', en: 'Exhibition Centre', groups: [{ lines: [line('swl', '星湖綫', 'Shing Wu Line', '#8ec007')] }] },
+            {
+                zh: '金沙', en: 'Goldenshore', nr: true, paid_area: true,
+                groups: [
+                    {
+                        lines: [
+                            line('swl', '星湖綫', 'Shing Wu Line', '#8ec007'),
+                            line('nsl', '南北綫', 'North South Line', '#cc272e'),
+                            line('gsl', '金沙綫', 'Goldenshore Line', '#842c54'),
+                        ],
+                    },
+                    {
+                        name: ['都城', 'To Shing'],
+                        lines: [
+                            line('tos', '都城綫', 'To Shing Line', '#ee9b33'),
+                            line('aex', '天際快綫', 'AeroExpress', '#335e6e'),
+                        ],
+                    },
+                ],
+            },
+            { zh: '金東', en: 'East Goldenshore', groups: [{ lines: [line('swl', '星湖綫', 'Shing Wu Line', '#8ec007')] }] },
+            {
+                zh: '金沙島', en: 'Gilded Island',
+                groups: [{
+                    lines: [
+                        line('crl', '中鐵綫', 'Central Rail Line', '#9b3b25'),
+                        line('swl', '星湖綫', 'Shing Wu Line', '#8ec007'),
+                    ],
+                }],
+            },
+            { zh: '模範', en: 'Model Housing', groups: [{ lines: [line('wcl', '橫中綫', 'Wang Chung Line', '#cfa424')] }] },
+            { zh: '景和', en: 'Keng Wo', groups: [{ lines: [line('tns', '天沙綫', 'Tin Sha Line', '#66c7b4')] }] },
+            { zh: '碧生石', en: 'Pik Sang Shek', groups: [{ lines: [line('lpl', '都環綫', 'Loop Line', '#1e5cc1')] }] },
+            { zh: '新維加斯', en: 'New Vegas' },
+            { zh: '天楓', en: 'Maple' },
+            {
+                zh: '大安南', en: 'Tai On South', nr: true,
+                groups: [{
+                    lines: [
+                        line('hcy', '高速洲榕綫', 'HSR Chau Yung Line', '#6a8ea6'),
+                        line('hmt', '高速文塘綫', 'HSR Man Tong Line', '#b4aba6'),
+                        line('hhs', '高速虹沙綫', 'HSR Hung Sha Line', '#b07d8e'),
+                    ],
+                }],
+            },
+            { zh: '東南通', en: 'Southeast Express', groups: [{ lines: [line('hcy', '高速洲榕綫', 'HSR Chau Yung Line', '#6a8ea6')] }] },
+            { zh: '大安高專', en: 'Tai On THEi' },
+            { zh: '南北湖', en: 'Nam Pak Wu' },
+            { zh: '大安森林', en: 'Tai On Forest' },
+            { zh: '新城', en: 'San Shing', groups: [{ lines: [line('hhs', '高速虹沙綫', 'HSR Hung Sha Line', '#b07d8e')] }] },
+            {
+                zh: '萬峯東', en: 'Man Fung East', paid_area: false,
+                groups: [
+                    { lines: [] },
+                    {
+                        name: ['萬峯', 'Man Fung'],
+                        nameAbove: true,
+                        lines: [
+                            line('tsl', '通城綫', 'Tung Shing Line', '#8549ad'),
+                            line('mfl', '萬峯輕鐵', 'Man Fung Light Rail', '#f28916'),
+                        ],
+                    },
+                ],
+            },
+            { zh: '御靈', en: 'Yu Ling' },
+            {
+                zh: '圓坑', en: 'Yuen Hang', nr: true,
+                groups: [{
+                    lines: [
+                        line('tsl', '通城綫', 'Tung Shing Line', '#8549ad'),
+                        line('swl', '星湖綫', 'Shing Wu Line', '#8ec007'),
+                        line('ewl', '東西綫', 'East West Line', '#53bb30'),
+                        line('cwl', '中西綫', 'Centwest Line', '#a8cff0'),
+                    ],
+                }],
+            },
+        ]),
+    };
+
+    const PRESET_TUNG_SHING = {
+        version: '1.0',
+        meta: {
+            illustrator: 'Illustrator: pzmy258',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: true,
+        },
+        line_name: ['通城綫', 'Tung Shing Line'],
+        theme: ['custom', 'tsl', '#6b3a8b', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'title',
+        showTopLeftLineName: false,
+        platform: { num: '1', arrow: 'left', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'l',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '湖店', en: 'Wo Tin' },
+            { zh: '美麗島', en: 'Formosa' },
+            {
+                zh: '圓坑', en: 'Yuen Hang', nr: true,
+                groups: [{
+                    lines: [
+                        line('csl', '中沙綫', 'Chung Sha Line', '#378abc'),
+                        line('swl', '星湖綫', 'Shing Wu Line', '#8ec007'),
+                        line('ewl', '東西綫', 'East West Line', '#53bb30'),
+                        line('cwl', '中西綫', 'Centwest Line', '#a8cff0'),
+                    ],
+                }],
+            },
+            { zh: '萬旭', en: 'Man Yuk' },
+            { zh: '萬峯', en: 'Man Fung', groups: [{ lines: [line('mfl', '萬峯輕鐵', 'Man Fung Light Rail', '#f28916')] }] },
+            {
+                zh: '萬峯下', en: 'Lower Man Fung',
+                groups: [{
+                    lines: [
+                        line('shl', '星空綫', 'Shing Hung Line', '#f2a7c3'),
+                        line('mfl', '萬峯輕鐵', 'Man Fung Light Rail', '#f28916'),
+                    ],
+                }],
+            },
+            { zh: '寶華', en: 'Po Wah', groups: [{ lines: [line('mfl', '萬峯輕鐵', 'Man Fung Light Rail', '#f28916')] }] },
+            {
+                zh: '通城', en: 'Tung Shing', paid_area: false,
+                groups: [
+                    { lines: [line('mfl', '萬峯輕鐵', 'Man Fung Light Rail', '#f28916')] },
+                    {
+                        name: ['都城東', 'To Shing East'],
+                        lines: [line('cr', '城際鐵路', 'Intercity Rail', '#123254', 'nr')],
+                    },
+                ],
+            },
+            { zh: '樺村', en: 'Wah Chuen', groups: [{ lines: [line('mfl', '萬峯輕鐵', 'Man Fung Light Rail', '#f28916')] }] },
+        ]),
+    };
+
+    const PRESET_EAST_RAIL = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['東鐵綫', 'East Rail Line'],
+        theme: ['hongkong', 'eal', '#5aa1df', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#f1f1f1',
+        zhFont: 'mtrsung',
+        headerMode: 'platform',
+        showTopLeftLineName: true,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'straight', uThreshold: 24, archCount: 3, strictArchNoCapsule: true },
+        direction: 'r',
+        current_stn_idx: 'fotan',
+        stn_list: {
+            linestart: { parents: [], children: ['adm'], branch: { right: ['nonthrough', ''] } },
+            adm: {
+                localisedName: { zh: '金鐘', en: 'Admiralty' },
+                parents: ['linestart'], children: ['exh'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a'), line('isl', '港島綫', 'Island Line', '#007dc5'), line('sil', '南港島綫', 'South Island Line', '#cbcd00')] }] },
+            },
+            exh: {
+                localisedName: { zh: '會展', en: 'Exhibition Centre' },
+                parents: ['adm'], children: ['hunghom'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            hunghom: {
+                localisedName: { zh: '紅磡', en: 'Hung Hom' },
+                parents: ['exh'], children: ['mongkok_e'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }] },
+            },
+            mongkok_e: {
+                localisedName: { zh: '旺角東', en: 'Mong Kok East' },
+                parents: ['hunghom'], children: ['kowloontong'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            kowloontong: {
+                localisedName: { zh: '九龍塘', en: 'Kowloon Tong' },
+                parents: ['mongkok_e'], children: ['taiwai'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+            },
+            taiwai: {
+                localisedName: { zh: '大圍', en: 'Tai Wai' },
+                parents: ['kowloontong'], children: ['shatin'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }] },
+            },
+            shatin: {
+                localisedName: { zh: '沙田', en: 'Sha Tin' },
+                parents: ['taiwai'], children: ['fotan', 'racecourse'],
+                branch: { right: ['through', 'racecourse'] },
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            fotan: {
+                localisedName: { zh: '火炭', en: 'Fo Tan' },
+                parents: ['shatin'], children: ['university'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            racecourse: {
+                localisedName: { zh: '馬場', en: 'Racecourse' },
+                localisedSecondaryName: { zh: '（只限賽馬日）', en: '(Racing Day Only)' },
+                parents: ['shatin'], children: ['university'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            university: {
+                localisedName: { zh: '大學', en: 'University' },
+                parents: ['fotan', 'racecourse'], children: ['taipomarket'],
+                branch: { left: ['through', 'racecourse'] },
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            taipomarket: {
+                localisedName: { zh: '大埔墟', en: 'Tai Po Market' },
+                parents: ['university'], children: ['taiwo'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            taiwo: {
+                localisedName: { zh: '太和', en: 'Tai Wo' },
+                parents: ['taipomarket'], children: ['fanling'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            fanling: {
+                localisedName: { zh: '粉嶺', en: 'Fanling' },
+                parents: ['taiwo'], children: ['sheungshui'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            sheungshui: {
+                localisedName: { zh: '上水', en: 'Sheung Shui' },
+                parents: ['fanling'], children: ['lowu', 'kwutung'],
+                branch: { right: ['through', 'kwutung'] },
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            lowu: {
+                localisedName: { zh: '羅湖', en: 'Lo Wu' },
+                parents: ['sheungshui'], children: ['lineend'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            kwutung: {
+                localisedName: { zh: '古洞', en: 'Kwu Tung' },
+                parents: ['sheungshui'], children: ['lokmachau'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('nol', '北環綫', 'Northern Link', '#555555')] }] },
+            },
+            lokmachau: {
+                localisedName: { zh: '落馬洲', en: 'Lok Ma Chau' },
+                parents: ['kwutung'], children: ['lineend'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            lineend: {
+                parents: ['lowu', 'lokmachau'], children: [],
+                branch: { left: ['through', 'lokmachau'] },
+            },
+        },
+    };
+
+    const PRESET_MTR_DEMO = {
+        version: '1.0',
+        meta: {
+            illustrator: 'Vertical RMG Studio',
+            date: '2026/11/30',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: true,
+        },
+        line_name: ['屯馬綫', 'Tuen Ma Line'],
+        theme: ['hongkong', 'tml', '#923011', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'platform',
+        showTopLeftLineName: true,
+        platform: { nums: ['2'], arrowSide: 'right', arrowType: 'angle', arrowAngle: 0, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'r',
+        current_stn_idx: 'stn_09',
+        stn_list: buildLinearStnList([
+            { zh: '屯門', en: 'Tuen Mun', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '兆康', en: 'Siu Hong', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '天水圍', en: 'Tin Shui Wai', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '朗屏', en: 'Long Ping' },
+            { zh: '元朗', en: 'Yuen Long', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '錦上路', en: 'Kam Sheung Road' },
+            { zh: '荃灣西', en: 'Tsuen Wan West' },
+            { zh: '美孚', en: 'Mei Foo', groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }] },
+            {
+                zh: '南昌', en: 'Nam Cheong',
+                groups: [{
+                    lines: [
+                        line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e'),
+                    ],
+                }],
+            },
+            {
+                zh: '柯士甸', en: 'Austin', paid_area: false,
+                groups: [
+                    { lines: [] },
+                    { name: ['香港西九龍', 'Hong Kong West Kowloon'], lines: [line('hsr', '高速鐵路', 'High Speed Rail', '#9d968d', 'hsr')] },
+                ],
+            },
+            {
+                zh: '尖東', en: 'East Tsim Sha Tsui', paid_area: false,
+                groups: [{ lines: [] }, { name: ['尖沙咀', 'Tsim Sha Tsui'], lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }],
+            },
+            {
+                zh: '紅磡', en: 'Hung Hom',
+                groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }],
+            },
+            { zh: '何文田', en: 'Ho Man Tin', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+            { zh: '土瓜灣', en: 'To Kwa Wan' },
+            { zh: '宋皇臺', en: 'Sung Wong Toi' },
+            { zh: '啟德', en: 'Kai Tak' },
+            { zh: '鑽石山', en: 'Diamond Hill', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+            { zh: '顯徑', en: 'Hin Keng' },
+            { zh: '大圍', en: 'Tai Wai', groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }] },
+            { zh: '車公廟', en: 'Che Kung Temple' },
+            { zh: '沙田圍', en: 'Sha Tin Wai' },
+            { zh: '第一城', en: 'City One' },
+            { zh: '石門', en: 'Shek Mun' },
+            { zh: '大水坑', en: 'Tai Shui Hang' },
+            { zh: '恒安', en: 'Heng On' },
+            { zh: '馬鞍山', en: 'Ma On Shan' },
+            { zh: '烏溪沙', en: 'Wu Kai Sha' },
+        ]),
+    };
+
+    function makeTklPreset(direction, platformCfg, currentId, transfersById) {
+        const tr = id => ({
+            tick_direc: 'r',
+            paid_area: true,
+            groups: [{ lines: transfersById[id] || [] }],
+        });
+        return {
+            version: '1.0',
+            meta: {
+                illustrator: '',
+                date: '',
+                legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+                showLegend: false,
+            },
+            line_name: ['將軍澳綫', 'Tseung Kwan O Line'],
+            theme: ['hongkong', 'tkl', '#7d499d', '#ffffff'],
+            headerColor: '#123254',
+            bgColor: '#f1f1f1',
+            zhFont: 'mtrsung',
+            headerMode: 'platform',
+            showTopLeftLineName: true,
+            platform: platformCfg,
+            canvas: { width: 1543, height: 3375, count: 1 },
+            layout: { mode: 'straight', uThreshold: 24, archCount: 3, strictArchNoCapsule: true },
+            direction,
+            current_stn_idx: currentId,
+            stn_list: {
+                linestart: { parents: [], children: ['northpoint'], branch: { right: ['nonthrough', ''] } },
+                northpoint: {
+                    localisedName: { zh: '北角', en: 'North Point' },
+                    parents: ['linestart'], children: ['quarrybay'],
+                    special: { intercityTerminal: false },
+                    transfer: tr('northpoint'),
+                },
+                quarrybay: {
+                    localisedName: { zh: '鰂魚涌', en: 'Quarry Bay' },
+                    parents: ['northpoint'], children: ['yautong'],
+                    special: { intercityTerminal: false },
+                    transfer: tr('quarrybay'),
+                },
+                yautong: {
+                    localisedName: { zh: '油塘', en: 'Yau Tong' },
+                    parents: ['quarrybay'], children: ['tiukengleng'],
+                    special: { intercityTerminal: false },
+                    transfer: tr('yautong'),
+                },
+                tiukengleng: {
+                    localisedName: { zh: '調景嶺', en: 'Tiu Keng Leng' },
+                    parents: ['yautong'], children: ['tseungkwano'],
+                    special: { intercityTerminal: false },
+                    transfer: tr('tiukengleng'),
+                },
+                tseungkwano: {
+                    localisedName: { zh: '將軍澳', en: 'Tseung Kwan O' },
+                    parents: ['tiukengleng'], children: ['hanghau', 'lohaspark'],
+                    branch: { right: ['through', 'lohaspark'] },
+                    special: { intercityTerminal: false },
+                    transfer: tr('tseungkwano'),
+                },
+                hanghau: {
+                    localisedName: { zh: '坑口', en: 'Hang Hau' },
+                    parents: ['tseungkwano'], children: ['polam'],
+                    special: { intercityTerminal: false },
+                    transfer: tr('hanghau'),
+                },
+                polam: {
+                    localisedName: { zh: '寶琳', en: 'Po Lam' },
+                    parents: ['hanghau'], children: ['lineend'],
+                    special: { intercityTerminal: false },
+                    transfer: tr('polam'),
+                },
+                lohaspark: {
+                    localisedName: { zh: '康城', en: 'LOHAS Park' },
+                    parents: ['tseungkwano'], children: ['lineend'],
+                    special: { intercityTerminal: false },
+                    transfer: tr('lohaspark'),
+                },
+                lineend: {
+                    parents: ['polam', 'lohaspark'], children: [],
+                    branch: { left: ['through', 'lohaspark'] },
+                },
+            },
+        };
+    }
+
+    const PRESET_TKL_POLAM = makeTklPreset(
+        'r',
+        { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        '',
+        {
+            yautong: [line('ktl', '觀塘綫往黃埔', 'Kwun Tong Line towards Whampoa', '#00af41')],
+        }
+    );
+
+    const PRESET_TKL_NORTHPOINT = makeTklPreset(
+        'l',
+        { nums: ['2'], arrowSide: 'right', arrowType: 'angle', arrowAngle: 0, destScope: 'direction', customDest: '' },
+        '',
+        {
+            northpoint: [line('isl', '港島綫往堅尼地城', 'Island Line towards Kennedy Town', '#007dc5')],
+            quarrybay: [line('isl', '港島綫往柴灣', 'Island Line towards Chai Wan', '#007dc5')],
+            tiukengleng: [line('ktl', '觀塘綫往黃埔', 'Kwun Tong Line towards Whampoa', '#00af41')],
+        }
+    );
+
+    const PRESET_DISNEYLAND = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['迪士尼綫', 'Disneyland Resort Line'],
+        theme: ['hongkong', 'drl', '#f173ac', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '迪士尼', en: 'Disneyland Resort' },
+            {
+                zh: '欣澳',
+                en: 'Sunny Bay',
+                groups: [{ lines: [line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e')] }],
+            },
+        ]),
+    };
+
+    const PRESET_TUNG_CHUNG = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['東涌綫', 'Tung Chung Line'],
+        theme: ['hongkong', 'tcl', '#f7943e', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            {
+                zh: '東涌',
+                en: 'Tung Chung',
+                groups: [{ lines: [line('np360', '昂坪360', 'Ngong Ping 360', '#5b7285', 'np360', true)] }],
+            },
+            {
+                zh: '欣澳',
+                en: 'Sunny Bay',
+                groups: [{ lines: [line('drl', '迪士尼綫', 'Disneyland Resort Line', '#f173ac', 'disney')] }],
+            },
+            {
+                zh: '青衣',
+                en: 'Tsing Yi',
+                groups: [{ lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] }],
+            },
+            {
+                zh: '荔景',
+                en: 'Lai King',
+                groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }],
+            },
+            {
+                zh: '南昌',
+                en: 'Nam Cheong',
+                groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }],
+            },
+            { zh: '奧運', en: 'Olympic' },
+            {
+                zh: '九龍',
+                en: 'Kowloon',
+                paid_area: false,
+                groups: [
+                    { lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] },
+                    {
+                        name: ['香港西九龍', 'Hong Kong West Kowloon'],
+                        lines: [line('hsr', '高速鐵路', 'High Speed Rail', '#9d968d', 'hsr')],
+                    },
+                ],
+            },
+            {
+                zh: '香港',
+                en: 'Hong Kong',
+                paid_area: true,
+                groups: [
+                    { lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] },
+                    {
+                        name: ['中環', 'Central'],
+                        lines: [
+                            line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a'),
+                            line('isl', '港島綫', 'Island Line', '#007dc5'),
+                        ],
+                    },
+                ],
+            },
+        ]),
+    };
+
+    global.VRMG_PRESETS = {
+        DEFAULT_ICON_SVGS,
+        DEFAULT_ARROW_SVGS,
+        LINE_PALETTE,
+        PRESET_SHING_WU,
+        PRESET_CHUNG_SHA,
+        PRESET_TUNG_SHING,
+        PRESET_EAST_RAIL,
+        PRESET_MTR_DEMO,
+        PRESET_TKL_POLAM,
+        PRESET_TKL_NORTHPOINT,
+        PRESET_DISNEYLAND,
+        PRESET_TUNG_CHUNG,
+        buildLinearStnList,
+    };
+})(window);

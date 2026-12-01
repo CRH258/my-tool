@@ -1,0 +1,11 @@
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+__pycache__/
+fonts/DFT_N5.woff2
+scripts/

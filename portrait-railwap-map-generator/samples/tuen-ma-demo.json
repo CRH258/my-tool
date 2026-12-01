@@ -1,0 +1,937 @@
+{
+  "version": "1.0",
+  "meta": {
+    "illustrator": "Vertical RMG Studio",
+    "date": "2026/11/30",
+    "legendText": {
+      "zh": "城際鐵路站",
+      "en": "Intercity Rail Terminal"
+    },
+    "showLegend": true
+  },
+  "line_name": [
+    "屯馬綫",
+    "Tuen Ma Line"
+  ],
+  "theme": [
+    "hongkong",
+    "tml",
+    "#923011",
+    "#ffffff"
+  ],
+  "headerColor": "#123254",
+  "bgColor": "#ffffff",
+  "zhFont": "dfplisong",
+  "headerMode": "platform",
+  "showTopLeftLineName": true,
+  "platform": {
+    "nums": [
+      "2"
+    ],
+    "arrowSide": "right",
+    "arrowType": "angle",
+    "arrowAngle": 0,
+    "destScope": "direction",
+    "customDest": ""
+  },
+  "canvas": {
+    "width": 1543,
+    "height": 3375,
+    "count": 1
+  },
+  "layout": {
+    "mode": "auto",
+    "uThreshold": 18,
+    "archCount": 3,
+    "strictArchNoCapsule": true
+  },
+  "direction": "r",
+  "current_stn_idx": "stn_09",
+  "stn_list": {
+    "linestart": {
+      "parents": [],
+      "children": [
+        "stn_01"
+      ]
+    },
+    "lineend": {
+      "parents": [
+        "stn_27"
+      ],
+      "children": []
+    },
+    "stn_01": {
+      "localisedName": {
+        "zh": "屯門",
+        "en": "Tuen Mun"
+      },
+      "parents": [
+        "linestart"
+      ],
+      "children": [
+        "stn_02"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "lrt",
+                  "#d3a809",
+                  "#ffffff"
+                ],
+                "name": [
+                  "輕鐵",
+                  "Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_02": {
+      "localisedName": {
+        "zh": "兆康",
+        "en": "Siu Hong"
+      },
+      "parents": [
+        "stn_01"
+      ],
+      "children": [
+        "stn_03"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "lrt",
+                  "#d3a809",
+                  "#ffffff"
+                ],
+                "name": [
+                  "輕鐵",
+                  "Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_03": {
+      "localisedName": {
+        "zh": "天水圍",
+        "en": "Tin Shui Wai"
+      },
+      "parents": [
+        "stn_02"
+      ],
+      "children": [
+        "stn_04"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "lrt",
+                  "#d3a809",
+                  "#ffffff"
+                ],
+                "name": [
+                  "輕鐵",
+                  "Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_04": {
+      "localisedName": {
+        "zh": "朗屏",
+        "en": "Long Ping"
+      },
+      "parents": [
+        "stn_03"
+      ],
+      "children": [
+        "stn_05"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_05": {
+      "localisedName": {
+        "zh": "元朗",
+        "en": "Yuen Long"
+      },
+      "parents": [
+        "stn_04"
+      ],
+      "children": [
+        "stn_06"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "lrt",
+                  "#d3a809",
+                  "#ffffff"
+                ],
+                "name": [
+                  "輕鐵",
+                  "Light Rail"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_06": {
+      "localisedName": {
+        "zh": "錦上路",
+        "en": "Kam Sheung Road"
+      },
+      "parents": [
+        "stn_05"
+      ],
+      "children": [
+        "stn_07"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_07": {
+      "localisedName": {
+        "zh": "荃灣西",
+        "en": "Tsuen Wan West"
+      },
+      "parents": [
+        "stn_06"
+      ],
+      "children": [
+        "stn_08"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_08": {
+      "localisedName": {
+        "zh": "美孚",
+        "en": "Mei Foo"
+      },
+      "parents": [
+        "stn_07"
+      ],
+      "children": [
+        "stn_09"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "twl",
+                  "#e2231a",
+                  "#ffffff"
+                ],
+                "name": [
+                  "荃灣綫",
+                  "Tsuen Wan Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_09": {
+      "localisedName": {
+        "zh": "南昌",
+        "en": "Nam Cheong"
+      },
+      "parents": [
+        "stn_08"
+      ],
+      "children": [
+        "stn_10"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "tcl",
+                  "#f7943e",
+                  "#ffffff"
+                ],
+                "name": [
+                  "東涌綫",
+                  "Tung Chung Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_10": {
+      "localisedName": {
+        "zh": "柯士甸",
+        "en": "Austin"
+      },
+      "parents": [
+        "stn_09"
+      ],
+      "children": [
+        "stn_11"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": false,
+        "groups": [
+          {
+            "lines": []
+          },
+          {
+            "name": [
+              "香港西九龍",
+              "Hong Kong West Kowloon"
+            ],
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "hsr",
+                  "#9d968d",
+                  "#ffffff"
+                ],
+                "name": [
+                  "高速鐵路",
+                  "High Speed Rail"
+                ],
+                "facility": "hsr"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_11": {
+      "localisedName": {
+        "zh": "尖東",
+        "en": "East Tsim Sha Tsui"
+      },
+      "parents": [
+        "stn_10"
+      ],
+      "children": [
+        "stn_12"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": false,
+        "groups": [
+          {
+            "lines": []
+          },
+          {
+            "name": [
+              "尖沙咀",
+              "Tsim Sha Tsui"
+            ],
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "twl",
+                  "#e2231a",
+                  "#ffffff"
+                ],
+                "name": [
+                  "荃灣綫",
+                  "Tsuen Wan Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_12": {
+      "localisedName": {
+        "zh": "紅磡",
+        "en": "Hung Hom"
+      },
+      "parents": [
+        "stn_11"
+      ],
+      "children": [
+        "stn_13"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "eal",
+                  "#5aa1df",
+                  "#ffffff"
+                ],
+                "name": [
+                  "東鐵綫",
+                  "East Rail Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_13": {
+      "localisedName": {
+        "zh": "何文田",
+        "en": "Ho Man Tin"
+      },
+      "parents": [
+        "stn_12"
+      ],
+      "children": [
+        "stn_14"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "ktl",
+                  "#00af41",
+                  "#ffffff"
+                ],
+                "name": [
+                  "觀塘綫",
+                  "Kwun Tong Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_14": {
+      "localisedName": {
+        "zh": "土瓜灣",
+        "en": "To Kwa Wan"
+      },
+      "parents": [
+        "stn_13"
+      ],
+      "children": [
+        "stn_15"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_15": {
+      "localisedName": {
+        "zh": "宋皇臺",
+        "en": "Sung Wong Toi"
+      },
+      "parents": [
+        "stn_14"
+      ],
+      "children": [
+        "stn_16"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_16": {
+      "localisedName": {
+        "zh": "啟德",
+        "en": "Kai Tak"
+      },
+      "parents": [
+        "stn_15"
+      ],
+      "children": [
+        "stn_17"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_17": {
+      "localisedName": {
+        "zh": "鑽石山",
+        "en": "Diamond Hill"
+      },
+      "parents": [
+        "stn_16"
+      ],
+      "children": [
+        "stn_18"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "ktl",
+                  "#00af41",
+                  "#ffffff"
+                ],
+                "name": [
+                  "觀塘綫",
+                  "Kwun Tong Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_18": {
+      "localisedName": {
+        "zh": "顯徑",
+        "en": "Hin Keng"
+      },
+      "parents": [
+        "stn_17"
+      ],
+      "children": [
+        "stn_19"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_19": {
+      "localisedName": {
+        "zh": "大圍",
+        "en": "Tai Wai"
+      },
+      "parents": [
+        "stn_18"
+      ],
+      "children": [
+        "stn_20"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": [
+              {
+                "theme": [
+                  "custom",
+                  "eal",
+                  "#5aa1df",
+                  "#ffffff"
+                ],
+                "name": [
+                  "東鐵綫",
+                  "East Rail Line"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "stn_20": {
+      "localisedName": {
+        "zh": "車公廟",
+        "en": "Che Kung Temple"
+      },
+      "parents": [
+        "stn_19"
+      ],
+      "children": [
+        "stn_21"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_21": {
+      "localisedName": {
+        "zh": "沙田圍",
+        "en": "Sha Tin Wai"
+      },
+      "parents": [
+        "stn_20"
+      ],
+      "children": [
+        "stn_22"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_22": {
+      "localisedName": {
+        "zh": "第一城",
+        "en": "City One"
+      },
+      "parents": [
+        "stn_21"
+      ],
+      "children": [
+        "stn_23"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_23": {
+      "localisedName": {
+        "zh": "石門",
+        "en": "Shek Mun"
+      },
+      "parents": [
+        "stn_22"
+      ],
+      "children": [
+        "stn_24"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_24": {
+      "localisedName": {
+        "zh": "大水坑",
+        "en": "Tai Shui Hang"
+      },
+      "parents": [
+        "stn_23"
+      ],
+      "children": [
+        "stn_25"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_25": {
+      "localisedName": {
+        "zh": "恒安",
+        "en": "Heng On"
+      },
+      "parents": [
+        "stn_24"
+      ],
+      "children": [
+        "stn_26"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_26": {
+      "localisedName": {
+        "zh": "馬鞍山",
+        "en": "Ma On Shan"
+      },
+      "parents": [
+        "stn_25"
+      ],
+      "children": [
+        "stn_27"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    },
+    "stn_27": {
+      "localisedName": {
+        "zh": "烏溪沙",
+        "en": "Wu Kai Sha"
+      },
+      "parents": [
+        "stn_26"
+      ],
+      "children": [
+        "lineend"
+      ],
+      "special": {
+        "intercityTerminal": false,
+        "noServiceType": null
+      },
+      "facility": "",
+      "transfer": {
+        "tick_direc": "r",
+        "paid_area": true,
+        "groups": [
+          {
+            "lines": []
+          }
+        ]
+      }
+    }
+  }
+}
