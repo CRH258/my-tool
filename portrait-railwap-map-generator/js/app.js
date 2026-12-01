@@ -218,8 +218,13 @@
         } else {
             const bundled = global.VRMG_BUNDLED_FONTS || {};
             const webManifest = global.VRMG_WEB_FONT_MANIFEST || {};
-            const useSourceHan = Boolean(bundled.sourceHanSerif || webManifest.sourceHanSerif) && !bundled.dfplisong;
-            const defaultLabel = useSourceHan ? '思源宋體 Medium' : '華康儷中宋 (P)';
+            const hasDfp = Boolean(bundled.dfplisong || webManifest.dfplisong);
+            const useSourceHan = Boolean(bundled.sourceHanSerif || webManifest.sourceHanSerif) && !hasDfp;
+            const defaultLabel = webManifest.dfplisong?.label
+                ? webManifest.dfplisong.label
+                : useSourceHan
+                  ? '思源宋體 Medium'
+                  : '華康儷中宋 (P)';
             zhFontSel.innerHTML = `<option value="dfplisong">${defaultLabel}</option><option value="mtrsung">MTR 宋 (MTRSung)</option>`;
             zhFontSel.disabled = false;
             zhFontSel.value = p.zhFont;
@@ -965,9 +970,14 @@
         }
         const bundled = global.VRMG_BUNDLED_FONTS || {};
         const webManifest = global.VRMG_WEB_FONT_MANIFEST || {};
-        const hasDefaultSerif = Boolean(bundled.dfplisong || bundled.sourceHanSerif || webManifest.sourceHanSerif);
+        const hasDfp = Boolean(bundled.dfplisong || webManifest.dfplisong);
+        const hasDefaultSerif = Boolean(hasDfp || bundled.sourceHanSerif || webManifest.sourceHanSerif);
         const hasMtrSung = Boolean(bundled.mtrsung || webManifest.mtrsung);
-        const defaultName = Boolean(bundled.sourceHanSerif || webManifest.sourceHanSerif) && !bundled.dfplisong ? '思源宋體 Medium' : '華康儷中宋';
+        const defaultName = webManifest.dfplisong?.shortLabel
+            ? webManifest.dfplisong.shortLabel
+            : Boolean(bundled.sourceHanSerif || webManifest.sourceHanSerif) && !hasDfp
+              ? '思源宋體 Medium'
+              : '華康儷中宋';
         const fz = $('#font-zh-status');
         const fe = $('#font-en-status');
         if (fz) {

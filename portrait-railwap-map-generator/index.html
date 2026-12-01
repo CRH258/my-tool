@@ -350,7 +350,7 @@
             </div>
             <label>中文字體
               <select id="sel-zh-font">
-                <option value="dfplisong">思源宋體 Medium</option>
+                <option value="dfplisong">經典宋體（預設）</option>
                 <option value="mtrsung">MTR 宋 (MTRSung)</option>
               </select>
             </label>
@@ -578,7 +578,7 @@
         <div id="tech-appendix" class="tech-appendix" style="display:none;">
           <h4>字體封裝與字距微調</h4>
           <ul>
-            <li>線上版港鐵模式內建 <code>思源宋體 Medium</code> (<code>SourceHanSerifTCMedium.woff2</code>) 及 <code>MTRSung</code> (<code>MTRSungBold.woff2</code>)；九鐵模式專屬綁定 <code>MHeiHK</code> (<code>MHeiHKMedium/Bold.woff2</code>) 及 <code>Casey KCRC</code> (<code>CaseyKCRC.woff2</code>)，由網頁動態載入並於匯出 PNG / SVG / ZIP 時自動內嵌。</li>
+            <li>線上版港鐵模式內建 <code>經典宋體</code> (<code>DFT_N5.woff2</code>) 及 <code>MTRSung</code> (<code>MTRSungBold.woff2</code>)；九鐵模式專屬綁定 <code>MHeiHK</code> (<code>MHeiHKMedium/Bold.woff2</code>) 及 <code>Casey KCRC</code> (<code>CaseyKCRC.woff2</code>)，由網頁動態載入並於匯出 PNG / SVG / ZIP 時自動內嵌。</li>
             <li><code>MTRSung</code> 已轉為 TrueType 通過 OTS 驗證，並於 <code>GPOS/kern</code> 為大楷 <code>T/W/V/Y/K/F</code> 接續字母數字加上 <code>+7% (+70 units)</code> 字距；選用 <code>MTRSung</code> 時轉乘中文與站名橫壓至 <code>90%</code>。</li>
             <li>自訂匯入字體暫存於本地 IndexedDB。</li>
           </ul>
@@ -639,11 +639,11 @@
 <!-- Bundled Fonts: self-contained WOFF2 inside index.html so all browsers/deployments & PNG/SVG exports work on any computer -->
 <script id="vrmg-bundled-fonts">
 window.VRMG_WEB_FONT_MANIFEST = {
-  sourceHanSerif: { path: "./fonts/SourceHanSerifTCMedium.woff2", family: "Source Han Serif TC", weight: "500" },
-  mtrsung:        { path: "./fonts/MTRSungBold.woff2",             family: "MTRSung",             weight: "400" },
-  mheihkMedium:   { path: "./fonts/MHeiHKMedium.woff2",            family: "MHeiHK",            weight: "500" },
-  mheihkBold:     { path: "./fonts/MHeiHKBold.woff2",              family: "MHeiHK",            weight: "700" },
-  caseyKcrc:      { path: "./fonts/CaseyKCRC.woff2",               family: "Casey KCRC",          weight: "400" }
+  dfplisong:    { path: "./fonts/DFT_N5.woff2",       family: "華康儷中宋(P)", weight: "400", label: "經典宋體（預設）", shortLabel: "經典宋體" },
+  mtrsung:      { path: "./fonts/MTRSungBold.woff2",  family: "MTRSung",       weight: "400" },
+  mheihkMedium: { path: "./fonts/MHeiHKMedium.woff2", family: "MHeiHK",        weight: "500" },
+  mheihkBold:   { path: "./fonts/MHeiHKBold.woff2",   family: "MHeiHK",        weight: "700" },
+  caseyKcrc:    { path: "./fonts/CaseyKCRC.woff2",    family: "Casey KCRC",    weight: "400" }
 };
 window.VRMG_BUNDLED_FONTS = {};
 </script>

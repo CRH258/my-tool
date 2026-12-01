@@ -1,8 +1,7 @@
 【字體設定說明 fonts/】
 
 本資料夾保存了生成器所使用的網頁字體檔案（已轉為合規瀏覽器 OTS 驗證之 WOFF2 格式）：
-- DFT_N5.woff2：華康儷中宋(P)（本地版港鐵模式預設中文字體）
-- SourceHanSerifTCMedium.woff2：思源宋體 Medium（線上版港鐵模式預設中文字體，已裁切保留標準繁簡日漢字 41,043 字形並通過 Chrome OTS 驗證）
+- DFT_N5.woff2：經典宋體（港鐵模式預設中文字體）
 - MTRSungBold.woff2：MTRSung（已從原始 MTRSungBold.otf 經 FontForge 轉為相容 TrueType 再壓縮 WOFF2，修復瀏覽器 CFF OTS 驗證錯誤並保持字形一致；另已為大楷 `T / W / V / Y / K / F` 接續英文／數字時補充 +7%（+70 units）GPOS/kern 字距）
 - MHeiHKMedium.woff2 / MHeiHKBold.woff2：MHeiHK（九鐵模式專用中文字體 Medium 500 與 Bold 700，已由 CID OpenType 經 FontForge flatten 及轉 TrueType 壓縮 WOFF2 通過 OTS 驗證）
 - CaseyKCRC.woff2：Casey KCRC（九鐵模式專用英文字體）

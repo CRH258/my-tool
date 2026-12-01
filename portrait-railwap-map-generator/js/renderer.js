@@ -211,7 +211,8 @@
 
         const bundled = global.VRMG_BUNDLED_FONTS || {};
         const webManifest = global.VRMG_WEB_FONT_MANIFEST || {};
-        const useSourceHan = Boolean(bundled.sourceHanSerif || webManifest.sourceHanSerif) && !bundled.dfplisong;
+        const hasDfp = Boolean(bundled.dfplisong || webManifest.dfplisong);
+        const useSourceHan = Boolean(bundled.sourceHanSerif || webManifest.sourceHanSerif) && !hasDfp;
         const zhFontChoice =
             param.zhFont === 'mtrsung'
                 ? `'MTRSung', 'MTRSungBold', '地鐵宋體', serif`
@@ -228,7 +229,7 @@
             embeddedRules += `@font-face { font-family: '${targetFamily}';${weightRule} src: url('${embeddedFonts.zhDataUrl}'); }\n`;
         } else {
             const shSrc = bundled.sourceHanSerif || webManifest.sourceHanSerif?.path;
-            const dfpSrc = bundled.dfplisong;
+            const dfpSrc = bundled.dfplisong || webManifest.dfplisong?.path;
             const mtrSrc = bundled.mtrsung || webManifest.mtrsung?.path;
             if (param.zhFont === 'mtrsung' && mtrSrc) {
                 embeddedRules += `@font-face { font-family: 'MTRSung'; src: url('${mtrSrc}'); }\n`;

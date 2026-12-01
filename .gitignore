@@ -7,5 +7,5 @@ desktop.ini
 *.log
 *.tmp
 __pycache__/
-fonts/DFT_N5.woff2
+fonts/SourceHanSerifTCMedium.woff2
 scripts/
