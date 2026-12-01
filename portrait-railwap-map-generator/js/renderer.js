@@ -849,8 +849,6 @@
         const rOut = metrics.R_OUT * s;
         const baseIconW = (metrics.ICON_W || metrics.ICON_SIZE) * s;
         const baseIconH = (metrics.ICON_H || metrics.ICON_SIZE) * s;
-        // Render MTR optional transfer icons unconditionally at +20% (1.2x) without collision shrinking
-        const initOptScale = isKcr ? 1 : 1.2;
         const zhSize = 35 * s;
         const enSize = 20 * s;
         const isMtrSung = !isKcr && zhFont === 'mtrsung';
@@ -868,10 +866,10 @@
                 ? buildKcrBadgeDataUrl(ln.facility, lineHex, assets?.icons)
                 : resolveIconDataUrl(ln.facility, inkColor, assets?.icons);
             const isOptIcon = Boolean(!isKcr && iconUrl);
-            const iconW = isOptIcon ? baseIconW * initOptScale : baseIconW;
-            const iconH = isOptIcon ? baseIconH * initOptScale : baseIconH;
+            const iconW = baseIconW;
+            const iconH = baseIconH;
             const imgOpacity = !isKcr && isPassed ? 0.55 : 1;
-            const optImgAttrs = isOptIcon ? { class: 'vrmg-tr-opt-icon', 'data-base-w': baseIconW.toFixed(2) } : {};
+            const optImgAttrs = isOptIcon ? { class: 'vrmg-tr-opt-icon', 'data-circle-dia': (rOut * 2).toFixed(2) } : {};
 
             if (side === 'top') {
                 const topTipY = ty - tickExtent;
@@ -1145,8 +1143,7 @@
                 dir = stnPos.tickSide === 'left' ? -1 : 1;
                 placeUp = osiPlaceUp !== undefined ? Boolean(osiPlaceUp) : Boolean(osiGroup.nameAbove);
 
-                const baseIconW = metrics.ICON_W || metrics.ICON_SIZE;
-                const iconW = isKcr ? baseIconW : baseIconW * 1.2;
+                const iconW = metrics.ICON_W || metrics.ICON_SIZE;
                 const hasInnerDirectIcon =
                     param.layout.iconSideMode !== 'outer' &&
                     directLines.some(l => isKcr || Boolean(l.facility));

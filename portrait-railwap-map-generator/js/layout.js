@@ -29,9 +29,9 @@
         TICK_STEP: 68,
         TICK_W: 30,      // capsule tick height = 30px
         TICK_EXTENT: 90, // extends 90px from circle center
-        ICON_SIZE: 50,
-        ICON_W: 50,
-        ICON_H: 50,
+        ICON_SIZE: 74,   // matches single-line station circle outer diameter (2 * R_OUT = 74px)
+        ICON_W: 74,
+        ICON_H: 74,
         GAP_MAX: 260,
         GAP_MIN: 44,
     };
