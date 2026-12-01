@@ -115,6 +115,13 @@
 
     async function tryAutoloadFromHttpFolders() {
         if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+        if (typeof global.VRMG_ENSURE_FONTS_READY === 'function') {
+            await global.VRMG_ENSURE_FONTS_READY();
+            renderAll();
+        }
+        // Static web deployments (with VRMG_WEB_FONT_MANIFEST) use built-in SVGs;
+        // skip drop-folder probing so Chrome DevTools has zero 404 requests.
+        if (global.VRMG_WEB_FONT_MANIFEST) return;
         const iconNames = ['hsr', 'railway', 'nr', 'airport', 'disney', 'np360', 'lightrail', 'ferry', 'bus'];
         const exts = ['png', 'svg', 'jpg', 'webp'];
         for (const name of iconNames) {
@@ -122,8 +129,8 @@
             for (const ext of exts) {
                 try {
                     const res = await fetch(`./icons/${name}.${ext}`);
-                    if (res.ok && ext !== 'svg') {
-                        state.assets.icons[name] = await blobToDataUrl(await res.blob());
+                    if (res.ok) {
+                        if (ext !== 'svg') state.assets.icons[name] = await blobToDataUrl(await res.blob());
                         break;
                     }
                 } catch (_) {}
@@ -135,15 +142,12 @@
             for (const ext of exts) {
                 try {
                     const res = await fetch(`./arrows/${name}.${ext}`);
-                    if (res.ok && ext !== 'svg') {
-                        state.assets.arrows[name] = await blobToDataUrl(await res.blob());
+                    if (res.ok) {
+                        if (ext !== 'svg') state.assets.arrows[name] = await blobToDataUrl(await res.blob());
                         break;
                     }
                 } catch (_) {}
             }
-        }
-        if (typeof global.VRMG_ENSURE_FONTS_READY === 'function') {
-            await global.VRMG_ENSURE_FONTS_READY();
         }
         renderAll();
     }
