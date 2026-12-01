@@ -717,7 +717,10 @@
         const cx = canvasW * 0.5;
         const rArch = (xRight - xLeft) / 2;
         const topMargin = m.TOP_PAD + (showTopLeftLineName ? 118 : 0);
-        const availTotalH = canvasH - m.HEADER_H - m.FOOTER_H - topMargin - m.BOT_PAD;
+        // Arch bottom-center label sits cleanly between bottom-left credit & bottom-right legend,
+        // so U-shape needs much less bottom reservation than HEADER+FOOTER_H+BOT_PAD, giving arms maximum height.
+        const uBotMargin = 62;
+        const availTotalH = canvasH - m.HEADER_H - topMargin - uBotMargin;
 
         const archAngles = getArchAngles(archIds.length);
         const firstAngle = archAngles[0] ?? Math.PI / 2;
