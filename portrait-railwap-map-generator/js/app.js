@@ -334,12 +334,7 @@
                 currentStationId: p.current_stn_idx,
                 assets: state.assets,
             });
-            mountCanvasCard(
-                container,
-                svg,
-                p.current_stn_idx ? `當前車站：${p.stn_list[p.current_stn_idx]?.localisedName.zh}` : '全覽圖',
-                layout
-            );
+            mountCanvasCard(container, svg, '', layout);
             state.lastRenderedSvgs.push(svg);
             infos.push(formatLayoutInfo(layout, p));
         } else {
@@ -360,7 +355,18 @@
             }
         }
 
-        $('#status-bar').innerHTML = infos.join(' ｜ ');
+        const statusBar = $('#status-bar');
+        statusBar.innerHTML = infos.join(' ｜ ');
+        const rightPill = document.createElement('span');
+        rightPill.className = 'status-cur-pill';
+        rightPill.id = 'status-cur-pill';
+        rightPill.textContent =
+            count === 1
+                ? p.current_stn_idx
+                    ? `當前車站：${p.stn_list[p.current_stn_idx]?.localisedName.zh || p.current_stn_idx}`
+                    : '全覽圖'
+                : `多畫布（${count} 張）`;
+        statusBar.appendChild(rightPill);
         applyZoom();
         if (viewport) viewport.scrollTop = prevScrollTop;
     }
@@ -381,9 +387,12 @@
     function mountCanvasCard(container, svg, caption, layout) {
         const card = document.createElement('div');
         card.className = 'canvas-card';
-        const head = document.createElement('div');
-        head.className = 'canvas-card-head';
-        head.textContent = caption;
+        if (caption) {
+            const head = document.createElement('div');
+            head.className = 'canvas-card-head';
+            head.textContent = caption;
+            card.appendChild(head);
+        }
 
         const wrap = document.createElement('div');
         wrap.className = 'canvas-svg-wrap';
@@ -429,7 +438,6 @@
             });
         });
 
-        card.appendChild(head);
         card.appendChild(wrap);
         container.appendChild(card);
     }
@@ -439,18 +447,19 @@
         const cards = $$('.canvas-svg-wrap svg');
         const count = state.lastRenderedSvgs.length || 1;
         const p = state.param;
+        const vertPad = count > 1 ? 72 : 36;
 
         cards.forEach(svg => {
             let targetW;
             if (state.zoom === 'fit') {
                 // Reference baseline height (3375px) keeps visual width stable when the user increases canvas height.
-                const availH = Math.max(320, viewport.clientHeight - 90);
+                const availH = Math.max(320, viewport.clientHeight - vertPad);
                 const availW = Math.max(260, (viewport.clientWidth - 60) / Math.min(count, 3) - 30);
                 const refH = Math.min(p.canvas.height, 3375);
                 const byRefH = (availH * p.canvas.width) / refH;
                 targetW = Math.min(byRefH, availW, p.canvas.width);
             } else if (state.zoom === 'fit-all') {
-                const availH = Math.max(320, viewport.clientHeight - 90);
+                const availH = Math.max(320, viewport.clientHeight - vertPad);
                 const availW = Math.max(260, (viewport.clientWidth - 60) / Math.min(count, 3) - 30);
                 const byH = (availH * p.canvas.width) / p.canvas.height;
                 targetW = Math.min(byH, availW, p.canvas.width);
@@ -1078,6 +1087,17 @@
                 if (chev) chev.textContent = open ? '收起 ▴' : '顯示 ▾';
             };
         }
+
+        const mainBody = $('.main-body');
+        const setSidebarCollapsed = collapsed => {
+            if (!mainBody) return;
+            mainBody.classList.toggle('sidebar-collapsed', collapsed);
+            requestAnimationFrame(applyZoom);
+        };
+        const btnHideSidebar = $('#btn-hide-sidebar');
+        const btnShowSidebar = $('#btn-show-sidebar');
+        if (btnHideSidebar) btnHideSidebar.onclick = () => setSidebarCollapsed(true);
+        if (btnShowSidebar) btnShowSidebar.onclick = () => setSidebarCollapsed(false);
 
         $$('.plat-quick-btn').forEach(btn => {
             btn.onclick = () => {
