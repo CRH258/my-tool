@@ -750,7 +750,7 @@
         direction: 'none',
         current_stn_idx: '',
         stn_list: buildLinearStnList([
-            { zh: '迪士尼', en: 'Disneyland Resort' },
+            { zh: '迪士尼', en: 'Disneyland Resort', facility: 'disney' },
             {
                 zh: '欣澳',
                 en: 'Sunny Bay',

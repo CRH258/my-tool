@@ -839,7 +839,7 @@
     function renderTickGroup(lines, side, baseX, baseY, s, isPassed, iconSideMode, assets, zhFont, styleSystem = 'mtr') {
         const isKcr = styleSystem === 'kcrc';
         const metrics = global.VRMG_LAYOUT.getStyleMetrics(styleSystem);
-        const g = el('g', { class: 'vrmg-tr-stack' });
+        const g = el('g');
         // In KCRC mode passed elements render at full color/opacity inside one unified <g opacity="0.5"> composite layer
         const useGrey = !isKcr && isPassed;
         const inkColor = isKcr ? KCR_COLORS.TEXT_FUTURE : useGrey ? COLORS.GREY : COLORS.DARK;
@@ -849,7 +849,7 @@
         const rOut = metrics.R_OUT * s;
         const baseIconW = (metrics.ICON_W || metrics.ICON_SIZE) * s;
         const baseIconH = (metrics.ICON_H || metrics.ICON_SIZE) * s;
-        // MTR optional transfer icons default to +20% (1.2x), shrinking cleanly down to 1.0x if adjacent collision occurs.
+        // Render MTR optional transfer icons unconditionally at +20% (1.2x) without collision shrinking
         const initOptScale = isKcr ? 1 : 1.2;
         const zhSize = 35 * s;
         const enSize = 20 * s;
@@ -871,6 +871,7 @@
             const iconW = isOptIcon ? baseIconW * initOptScale : baseIconW;
             const iconH = isOptIcon ? baseIconH * initOptScale : baseIconH;
             const imgOpacity = !isKcr && isPassed ? 0.55 : 1;
+            const optImgAttrs = isOptIcon ? { class: 'vrmg-tr-opt-icon', 'data-base-w': baseIconW.toFixed(2) } : {};
 
             if (side === 'top') {
                 const topTipY = ty - tickExtent;
@@ -893,21 +894,8 @@
                 const gapAboveTip = (noTick ? 10 : 16) * s;
                 const tipAnchorY = noTick ? ty - rOut - 10 * s : topTipY;
                 const labelY = tipAnchorY - gapAboveTip;
-                const itemG = el('g', {
-                    class: 'vrmg-tr-item',
-                    ...(isOptIcon
-                        ? {
-                              'data-opt-icon': '1',
-                              'data-side': 'top',
-                              'data-dir': '0',
-                              'data-base-w': baseIconW.toFixed(3),
-                              'data-base-h': baseIconH.toFixed(3),
-                              'data-top-label-y': labelY.toFixed(3),
-                          }
-                        : {}),
-                });
                 if (iconUrl) {
-                    itemG.appendChild(
+                    g.appendChild(
                         el('image', {
                             href: iconUrl,
                             x: baseX - iconW / 2,
@@ -915,7 +903,7 @@
                             width: iconW,
                             height: iconH,
                             opacity: imgOpacity,
-                            ...(isOptIcon ? { class: 'vrmg-tr-opt-icon' } : {}),
+                            ...optImgAttrs,
                         })
                     );
                 }
@@ -926,35 +914,30 @@
                 const lastZhY = hasEn ? firstEnY - zhToEn : textBottomY - zhSize * 0.44;
 
                 zhParts.forEach((t, j) => {
-                    const yPos = lastZhY - (zhParts.length - 1 - j) * zhStep;
-                    itemG.appendChild(
+                    g.appendChild(
                         textNode(t, {
                             x: baseX,
-                            y: yPos,
+                            y: lastZhY - (zhParts.length - 1 - j) * zhStep,
                             fill: inkColor,
                             'font-size': zhSize,
                             'text-anchor': 'middle',
-                            class: isOptIcon ? 'vrmg-zh vrmg-tr-opt-text' : 'vrmg-zh',
-                            ...(isOptIcon ? { 'data-orig-y': yPos.toFixed(3) } : {}),
+                            class: 'vrmg-zh',
                             ...(isMtrSung ? { transform: `translate(${baseX},0)scale(0.9,1)translate(${-baseX},0)` } : {}),
                         })
                     );
                 });
                 enParts.forEach((t, j) => {
-                    const yPos = lastEnY - (enParts.length - 1 - j) * enStep;
-                    itemG.appendChild(
+                    g.appendChild(
                         textNode(t, {
                             x: baseX,
-                            y: yPos,
+                            y: lastEnY - (enParts.length - 1 - j) * enStep,
                             fill: inkColor,
                             'font-size': enSize,
                             'text-anchor': 'middle',
-                            class: isOptIcon ? 'vrmg-en vrmg-tr-opt-text' : 'vrmg-en',
-                            ...(isOptIcon ? { 'data-orig-y': yPos.toFixed(3) } : {}),
+                            class: 'vrmg-en',
                         })
                     );
                 });
-                g.appendChild(itemG);
                 return;
             }
 
@@ -978,38 +961,18 @@
             }
 
             const gapAfterTick = (noTick ? 10 : 16) * s;
-            const anchorX = tickOuterX + dir * gapAfterTick;
-            let textStartX = anchorX;
+            let textStartX = tickOuterX + dir * gapAfterTick;
 
             const zhMaxW = Math.max(...zhParts.map(p => approxTextWidth(p, zhSize))) * zhScaleX;
             const enMaxW = Math.max(...enParts.map(p => approxTextWidth(p, enSize)));
             const maxLabelW = Math.max(zhMaxW, enMaxW);
             const iconGap = 14 * s;
 
-            const itemG = el('g', {
-                class: 'vrmg-tr-item',
-                ...(isOptIcon
-                    ? {
-                          'data-opt-icon': '1',
-                          'data-side': side,
-                          'data-dir': String(dir),
-                          'data-icon-mode': iconSideMode || 'between',
-                          'data-base-w': baseIconW.toFixed(3),
-                          'data-base-h': baseIconH.toFixed(3),
-                          'data-gap': iconGap.toFixed(3),
-                          'data-anchor-x': anchorX.toFixed(3),
-                          'data-ty': ty.toFixed(3),
-                          'data-label-w': maxLabelW.toFixed(3),
-                          'data-is-mtrsung': isMtrSung ? '1' : '0',
-                      }
-                    : {}),
-            });
-
             if (iconUrl) {
                 if (iconSideMode === 'outer') {
                     const iconX =
                         dir > 0 ? textStartX + maxLabelW + iconGap : textStartX - maxLabelW - iconGap - iconW;
-                    itemG.appendChild(
+                    g.appendChild(
                         el('image', {
                             href: iconUrl,
                             x: iconX,
@@ -1017,12 +980,12 @@
                             width: iconW,
                             height: iconH,
                             opacity: imgOpacity,
-                            ...(isOptIcon ? { class: 'vrmg-tr-opt-icon' } : {}),
+                            ...optImgAttrs,
                         })
                     );
                 } else {
                     const iconX = dir > 0 ? textStartX : textStartX - iconW;
-                    itemG.appendChild(
+                    g.appendChild(
                         el('image', {
                             href: iconUrl,
                             x: iconX,
@@ -1030,7 +993,7 @@
                             width: iconW,
                             height: iconH,
                             opacity: imgOpacity,
-                            ...(isOptIcon ? { class: 'vrmg-tr-opt-icon' } : {}),
+                            ...optImgAttrs,
                         })
                     );
                     textStartX += dir * (iconW + iconGap);
@@ -1046,14 +1009,14 @@
             const firstEnY = firstZhY + (zhParts.length - 1) * zhStep + zhToEn;
 
             zhParts.forEach((txt, j) => {
-                itemG.appendChild(
+                g.appendChild(
                     textNode(txt, {
                         x: textStartX,
                         y: firstZhY + j * zhStep,
                         fill: inkColor,
                         'font-size': zhSize,
                         'text-anchor': anchor,
-                        class: isOptIcon ? 'vrmg-zh vrmg-tr-opt-text' : 'vrmg-zh',
+                        class: 'vrmg-zh',
                         ...(isMtrSung
                             ? { transform: `translate(${textStartX},0)scale(0.9,1)translate(${-textStartX},0)` }
                             : {}),
@@ -1061,18 +1024,17 @@
                 );
             });
             enParts.forEach((txt, j) => {
-                itemG.appendChild(
+                g.appendChild(
                     textNode(txt, {
                         x: textStartX,
                         y: firstEnY + j * enStep,
                         fill: inkColor,
                         'font-size': enSize,
                         'text-anchor': anchor,
-                        class: isOptIcon ? 'vrmg-en vrmg-tr-opt-text' : 'vrmg-en',
+                        class: 'vrmg-en',
                     })
                 );
             });
-            g.appendChild(itemG);
         });
 
         return g;
@@ -1795,147 +1757,6 @@
                     }
                 }
             } catch (_) {}
-        });
-
-        // Optional MTR transfer icons start at +20% (1.2x) and shrink down to 1.0x if overlapping nearby text/nodes
-        fitOptionalTransferIcons(svg);
-    }
-
-    function getSvgRootBox(rootSvg, elNode, rootInv) {
-        try {
-            const b = elNode.getBBox();
-            if (!b || (b.width === 0 && b.height === 0)) return null;
-            const ctm = elNode.getCTM();
-            if (!ctm || !rootInv) return { x1: b.x, y1: b.y, x2: b.x + b.width, y2: b.y + b.height };
-            const m = rootInv.multiply(ctm);
-            const p1 = new DOMPoint(b.x, b.y).matrixTransform(m);
-            const p2 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
-            return {
-                x1: Math.min(p1.x, p2.x),
-                y1: Math.min(p1.y, p2.y),
-                x2: Math.max(p1.x, p2.x),
-                y2: Math.max(p1.y, p2.y),
-            };
-        } catch (_) {
-            return null;
-        }
-    }
-
-    function applyTransferItemScale(itemG, ratio) {
-        const side = itemG.getAttribute('data-side');
-        const dir = Number(itemG.getAttribute('data-dir') || 1);
-        const mode = itemG.getAttribute('data-icon-mode') || 'between';
-        const baseW = Number(itemG.getAttribute('data-base-w') || 50);
-        const baseH = Number(itemG.getAttribute('data-base-h') || 50);
-        const gap = Number(itemG.getAttribute('data-gap') || 14);
-        const anchorX = Number(itemG.getAttribute('data-anchor-x') || 0);
-        const ty = Number(itemG.getAttribute('data-ty') || 0);
-        const labelW = Number(itemG.getAttribute('data-label-w') || 0);
-        const isMtrSung = itemG.getAttribute('data-is-mtrsung') === '1';
-
-        const iw = baseW * ratio;
-        const ih = baseH * ratio;
-        const img = itemG.querySelector('.vrmg-tr-opt-icon');
-        const texts = itemG.querySelectorAll('.vrmg-tr-opt-text');
-
-        if (side === 'top') {
-            const labelY = Number(itemG.getAttribute('data-top-label-y') || 0);
-            if (img) {
-                img.setAttribute('y', (labelY - ih).toFixed(2));
-                img.setAttribute('width', iw.toFixed(2));
-                img.setAttribute('height', ih.toFixed(2));
-            }
-            const deltaH = ih - baseH * 1.2;
-            texts.forEach(t => {
-                const origY = Number(t.getAttribute('data-orig-y'));
-                if (!Number.isNaN(origY)) t.setAttribute('y', (origY - deltaH).toFixed(2));
-            });
-            return;
-        }
-
-        if (mode === 'outer') {
-            if (img) {
-                const ix = dir > 0 ? anchorX + labelW + gap : anchorX - labelW - gap - iw;
-                img.setAttribute('x', ix.toFixed(2));
-                img.setAttribute('y', (ty - ih / 2).toFixed(2));
-                img.setAttribute('width', iw.toFixed(2));
-                img.setAttribute('height', ih.toFixed(2));
-            }
-        } else {
-            if (img) {
-                const ix = dir > 0 ? anchorX : anchorX - iw;
-                img.setAttribute('x', ix.toFixed(2));
-                img.setAttribute('y', (ty - ih / 2).toFixed(2));
-                img.setAttribute('width', iw.toFixed(2));
-                img.setAttribute('height', ih.toFixed(2));
-            }
-            const newTextX = anchorX + dir * (iw + gap);
-            texts.forEach(t => {
-                t.setAttribute('x', newTextX.toFixed(2));
-                if (isMtrSung && t.classList.contains('vrmg-zh')) {
-                    t.setAttribute(
-                        'transform',
-                        `translate(${newTextX.toFixed(2)},0)scale(0.9,1)translate(${(-newTextX).toFixed(2)},0)`
-                    );
-                }
-            });
-        }
-    }
-
-    function fitOptionalTransferIcons(svg) {
-        const stacks = Array.from(svg.querySelectorAll('.vrmg-tr-stack')).filter(st =>
-            st.querySelector('.vrmg-tr-item[data-opt-icon="1"]')
-        );
-        if (!stacks.length) return;
-        const rootCtm = svg.getCTM?.();
-        if (!rootCtm) return;
-        const rootInv = rootCtm.inverse();
-        const vb = svg.viewBox?.baseVal;
-        const W = vb?.width || Number(svg.getAttribute('width')) || 1543;
-        const headerH = 290;
-
-        const collectObstacles = ownStack => {
-            const ownStn = ownStack.closest('.vrmg-station');
-            const boxes = [];
-            svg.querySelectorAll(
-                '.vrmg-stn-name-wrap, .vrmg-osi-text, .vrmg-stn-facility-icon, [data-osi-node="1"], [data-stn-main="1"], #vrmg-top-left-name text, .vrmg-tr-item'
-            ).forEach(node => {
-                if (ownStack.contains(node)) return;
-                if (node.getAttribute('data-stn-main') === '1' && node.parentElement === ownStn) return;
-                const bx = getSvgRootBox(svg, node, rootInv);
-                if (bx) boxes.push(bx);
-            });
-            return boxes;
-        };
-
-        const overlapsAny = (itemBoxes, obsBoxes) => {
-            const pad = 3;
-            for (const b of itemBoxes) {
-                if (b.x1 < 20 || b.x2 > W - 20 || b.y1 < headerH + 4) return true;
-                for (const o of obsBoxes) {
-                    if (b.x1 < o.x2 + pad && b.x2 > o.x1 - pad && b.y1 < o.y2 + pad && b.y2 > o.y1 - pad) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        };
-
-        const steps = [1.2, 1.15, 1.1, 1.05, 1.0];
-        stacks.forEach(stack => {
-            const optItems = Array.from(stack.querySelectorAll('.vrmg-tr-item[data-opt-icon="1"]'));
-            if (!optItems.length) return;
-            const obstacles = collectObstacles(stack);
-            let chosen = 1.0;
-            for (const rTry of steps) {
-                optItems.forEach(it => applyTransferItemScale(it, rTry));
-                const curBoxes = optItems.map(it => getSvgRootBox(svg, it, rootInv)).filter(Boolean);
-                if (!overlapsAny(curBoxes, obstacles)) {
-                    chosen = rTry;
-                    break;
-                }
-            }
-            optItems.forEach(it => applyTransferItemScale(it, chosen));
         });
     }
 
