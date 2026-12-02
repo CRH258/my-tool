@@ -377,19 +377,75 @@
         }
 
         const statusBar = $('#status-bar');
-        statusBar.innerHTML = infos.join(' ｜ ');
-        const rightPill = document.createElement('span');
+        statusBar.innerHTML = '';
+        const metaWrap = document.createElement('div');
+        metaWrap.className = 'status-meta';
+        metaWrap.innerHTML = infos.join(' ｜ ');
+        statusBar.appendChild(metaWrap);
+
+        const rightPill = document.createElement('div');
         rightPill.className = 'status-cur-pill';
         rightPill.id = 'status-cur-pill';
-        rightPill.textContent =
-            count === 1
-                ? p.current_stn_idx
-                    ? `當前車站：${p.stn_list[p.current_stn_idx]?.localisedName.zh || p.current_stn_idx}`
-                    : '全覽圖'
-                : `多畫布（${count} 張）`;
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'status-cur-text';
+
+        let curZh = '全覽圖';
+        let curEn = 'Full View';
+        if (count > 1) {
+            curZh = `多畫布（${count} 張）`;
+            curEn = `${count} Canvases`;
+        } else if (p.current_stn_idx) {
+            const st = p.stn_list[p.current_stn_idx];
+            curZh = (st?.localisedName?.zh || p.current_stn_idx).replace(/\\/g, '');
+            curEn = (st?.localisedName?.en || '').replace(/\\/g, ' ');
+        }
+        const zhSpan = document.createElement('span');
+        zhSpan.className = 'cur-zh';
+        zhSpan.textContent = curZh;
+        textWrap.appendChild(zhSpan);
+        if (curEn) {
+            const enSpan = document.createElement('span');
+            enSpan.className = 'cur-en';
+            enSpan.textContent = curEn;
+            textWrap.appendChild(enSpan);
+        }
+        rightPill.appendChild(textWrap);
+
+        const lineStrip = document.createElement('div');
+        lineStrip.className = 'status-cur-line';
+        lineStrip.id = 'status-cur-line';
+        lineStrip.style.background = p.theme?.[2] || '#378abc';
+        rightPill.appendChild(lineStrip);
+
         statusBar.appendChild(rightPill);
+        fitStatusCurIndicator();
         applyZoom();
         if (viewport) viewport.scrollTop = prevScrollTop;
+    }
+
+    function fitStatusCurIndicator() {
+        const bar = $('#status-bar');
+        const rightPill = $('#status-cur-pill');
+        if (!bar || !rightPill) return;
+        const textWrap = rightPill.querySelector('.status-cur-text');
+        const zhSpan = rightPill.querySelector('.cur-zh');
+        const enSpan = rightPill.querySelector('.cur-en');
+        if (!textWrap || !zhSpan) return;
+
+        // Chinese height is strictly 80% of status bar height; English is 61.8% (golden ratio) of Chinese
+        const barH = Math.max(28, bar.getBoundingClientRect().height || bar.clientHeight || 36);
+        const zhPx = barH * 0.8;
+        const enPx = zhPx * 0.618;
+        zhSpan.style.fontSize = `${zhPx.toFixed(2)}px`;
+        if (enSpan) enSpan.style.fontSize = `${enPx.toFixed(2)}px`;
+
+        textWrap.style.transform = '';
+        const availW = Math.max(40, rightPill.clientWidth - 16);
+        const naturalW = textWrap.scrollWidth;
+        if (naturalW > availW) {
+            textWrap.style.transform = `scaleX(${(availW / naturalW).toFixed(4)})`;
+        }
     }
 
     function formatLayoutInfo(layout, p) {
@@ -1397,6 +1453,7 @@
             applyZoom();
         };
         window.addEventListener('resize', () => {
+            fitStatusCurIndicator();
             if (state.zoom === 'fit' || state.zoom === 'fit-all') applyZoom();
         });
 
