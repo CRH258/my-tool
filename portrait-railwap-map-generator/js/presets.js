@@ -35,7 +35,7 @@
         { category: 'hk', id: 'ael', abbr: 'AEL', zh: '機場快綫', en: 'Airport Express', color: '#00888a', fg: '#ffffff', facility: 'airport' },
         { category: 'hk', id: 'eal', abbr: 'EAL', zh: '東鐵綫', en: 'East Rail Line', color: '#5aa1df', fg: '#ffffff' },
         { category: 'hk', id: 'tml', abbr: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', color: '#923011', fg: '#ffffff' },
-        { category: 'hk', id: 'nol', abbr: 'NOL', zh: '北環綫', en: 'Northern Link', color: '#555555', fg: '#ffffff' },
+        { category: 'hk', id: 'nol', abbr: 'NOL', zh: '北環綫', en: 'Northern Link', color: '#a3238f', fg: '#ffffff' },
         { category: 'hk', id: 'lrt', abbr: 'LRT', zh: '輕鐵', en: 'Light Rail', color: '#d3a809', fg: '#ffffff' },
         { category: 'hk', id: 'hsr', abbr: 'HSR', zh: '高速鐵路', en: 'High Speed Rail', color: '#9d968d', fg: '#ffffff', facility: 'hsr' },
         { category: 'hk', id: 'cr', abbr: 'CR', zh: '城際鐵路', en: 'Intercity Rail', color: '#123254', fg: '#ffffff', facility: 'nr' },
@@ -539,7 +539,7 @@
                 localisedName: { zh: '古洞', en: 'Kwu Tung' },
                 parents: ['sheungshui'], children: ['lokmachau'],
                 special: { intercityTerminal: false },
-                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('nol', '北環綫', 'Northern Link', '#555555')] }] },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('nol', '北環綫', 'Northern Link', '#a3238f')] }] },
             },
             lokmachau: {
                 localisedName: { zh: '落馬洲', en: 'Lok Ma Chau' },
@@ -553,6 +553,49 @@
             },
         },
     };
+
+    const TML_TAIL_STATIONS = [
+        { zh: '荃灣西', en: 'Tsuen Wan West' },
+        { zh: '美孚', en: 'Mei Foo', groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }] },
+        {
+            zh: '南昌', en: 'Nam Cheong',
+            groups: [{
+                lines: [
+                    line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e'),
+                ],
+            }],
+        },
+        {
+            zh: '柯士甸', en: 'Austin', paid_area: false,
+            groups: [
+                { lines: [] },
+                { name: ['香港西九龍', 'Hong Kong West Kowloon'], lines: [line('hsr', '高速鐵路', 'High Speed Rail', '#9d968d', 'hsr')] },
+            ],
+        },
+        {
+            zh: '尖東', en: 'East Tsim Sha Tsui', paid_area: false,
+            groups: [{ lines: [] }, { name: ['尖沙咀', 'Tsim Sha Tsui'], lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }],
+        },
+        {
+            zh: '紅磡', en: 'Hung Hom',
+            groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }],
+        },
+        { zh: '何文田', en: 'Ho Man Tin', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+        { zh: '土瓜灣', en: 'To Kwa Wan' },
+        { zh: '宋皇臺', en: 'Sung Wong Toi' },
+        { zh: '啟德', en: 'Kai Tak' },
+        { zh: '鑽石山', en: 'Diamond Hill', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+        { zh: '顯徑', en: 'Hin Keng' },
+        { zh: '大圍', en: 'Tai Wai', groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }] },
+        { zh: '車公廟', en: 'Che Kung Temple' },
+        { zh: '沙田圍', en: 'Sha Tin Wai' },
+        { zh: '第一城', en: 'City One' },
+        { zh: '石門', en: 'Shek Mun' },
+        { zh: '大水坑', en: 'Tai Shui Hang' },
+        { zh: '恒安', en: 'Heng On' },
+        { zh: '馬鞍山', en: 'Ma On Shan' },
+        { zh: '烏溪沙', en: 'Wu Kai Sha' },
+    ];
 
     const PRESET_MTR_DEMO = {
         version: '1.0',
@@ -581,46 +624,41 @@
             { zh: '朗屏', en: 'Long Ping' },
             { zh: '元朗', en: 'Yuen Long', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
             { zh: '錦上路', en: 'Kam Sheung Road' },
-            { zh: '荃灣西', en: 'Tsuen Wan West' },
-            { zh: '美孚', en: 'Mei Foo', groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }] },
-            {
-                zh: '南昌', en: 'Nam Cheong',
-                groups: [{
-                    lines: [
-                        line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e'),
-                    ],
-                }],
-            },
-            {
-                zh: '柯士甸', en: 'Austin', paid_area: false,
-                groups: [
-                    { lines: [] },
-                    { name: ['香港西九龍', 'Hong Kong West Kowloon'], lines: [line('hsr', '高速鐵路', 'High Speed Rail', '#9d968d', 'hsr')] },
-                ],
-            },
-            {
-                zh: '尖東', en: 'East Tsim Sha Tsui', paid_area: false,
-                groups: [{ lines: [] }, { name: ['尖沙咀', 'Tsim Sha Tsui'], lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }],
-            },
-            {
-                zh: '紅磡', en: 'Hung Hom',
-                groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }],
-            },
-            { zh: '何文田', en: 'Ho Man Tin', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
-            { zh: '土瓜灣', en: 'To Kwa Wan' },
-            { zh: '宋皇臺', en: 'Sung Wong Toi' },
-            { zh: '啟德', en: 'Kai Tak' },
-            { zh: '鑽石山', en: 'Diamond Hill', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
-            { zh: '顯徑', en: 'Hin Keng' },
-            { zh: '大圍', en: 'Tai Wai', groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }] },
-            { zh: '車公廟', en: 'Che Kung Temple' },
-            { zh: '沙田圍', en: 'Sha Tin Wai' },
-            { zh: '第一城', en: 'City One' },
-            { zh: '石門', en: 'Shek Mun' },
-            { zh: '大水坑', en: 'Tai Shui Hang' },
-            { zh: '恒安', en: 'Heng On' },
-            { zh: '馬鞍山', en: 'Ma On Shan' },
-            { zh: '烏溪沙', en: 'Wu Kai Sha' },
+            ...TML_TAIL_STATIONS,
+        ]),
+    };
+
+    const PRESET_TML_2036 = {
+        version: '1.0',
+        meta: {
+            illustrator: 'Vertical RMG Studio',
+            date: '2026/11/30',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: true,
+        },
+        line_name: ['屯馬綫', 'Tuen Ma Line'],
+        theme: ['hongkong', 'tml', '#923011', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'platform',
+        showTopLeftLineName: true,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'l',
+        current_stn_idx: 'stn_12',
+        stn_list: buildLinearStnList([
+            { zh: '屯門南', en: 'Tuen Mun South', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '海皇路', en: 'Hoi Wong Road', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '屯門', en: 'Tuen Mun', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '兆康', en: 'Siu Hong', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '洪水橋', en: 'Hung Shui Kiu' },
+            { zh: '天水圍', en: 'Tin Shui Wai', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '朗屏', en: 'Long Ping' },
+            { zh: '元朗', en: 'Yuen Long', groups: [{ lines: [line('lrt', '輕鐵', 'Light Rail', '#d3a809')] }] },
+            { zh: '錦上路', en: 'Kam Sheung Road', groups: [{ lines: [line('nol', '北環綫', 'Northern Link', '#a3238f')] }] },
+            ...TML_TAIL_STATIONS,
         ]),
     };
 
@@ -1205,6 +1243,7 @@
         { id: 'crl', category: 'tosh', code: 'CRL', zh: '中鐵綫', en: 'Central Rail Line', layoutTag: 'U 型', stnCount: 56, preset: PRESET_CENTRAL_RAIL },
         { id: 'eastrail', category: 'hk', code: 'EAL', zh: '東鐵綫', en: 'East Rail Line', layoutTag: '直式 + 分岔', stnCount: 16, preset: PRESET_EAST_RAIL },
         { id: 'mtrdemo', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', layoutTag: 'U 型', stnCount: 27, preset: PRESET_MTR_DEMO },
+        { id: 'tml_2036', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', dirZh: '2036年', dirEn: '2036', layoutTag: 'U 型', stnCount: 30, preset: PRESET_TML_2036 },
         { id: 'tkl_polam', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往寶琳 / 康城', dirEn: 'to Po Lam / LOHAS Park', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_TKL_POLAM },
         { id: 'tkl_northpoint', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往北角', dirEn: 'to North Point', layoutTag: '直式匯聚', stnCount: 8, preset: PRESET_TKL_NORTHPOINT },
         { id: 'disneyland', category: 'hk', code: 'DRL', zh: '迪士尼綫', en: 'Disneyland Resort Line', layoutTag: '直式', stnCount: 2, preset: PRESET_DISNEYLAND },
@@ -1224,6 +1263,7 @@
         PRESET_CENTRAL_RAIL,
         PRESET_EAST_RAIL,
         PRESET_MTR_DEMO,
+        PRESET_TML_2036,
         PRESET_TKL_POLAM,
         PRESET_TKL_NORTHPOINT,
         PRESET_DISNEYLAND,

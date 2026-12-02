@@ -28,6 +28,7 @@
         crl: global.VRMG_PRESETS.PRESET_CENTRAL_RAIL,
         eastrail: global.VRMG_PRESETS.PRESET_EAST_RAIL,
         mtrdemo: global.VRMG_PRESETS.PRESET_MTR_DEMO,
+        tml_2036: global.VRMG_PRESETS.PRESET_TML_2036,
         tkl_polam: global.VRMG_PRESETS.PRESET_TKL_POLAM,
         tkl_northpoint: global.VRMG_PRESETS.PRESET_TKL_NORTHPOINT,
         disneyland: global.VRMG_PRESETS.PRESET_DISNEYLAND,
