@@ -30,18 +30,22 @@
         mtrdemo: global.VRMG_PRESETS.PRESET_MTR_DEMO,
         tml_2036: global.VRMG_PRESETS.PRESET_TML_2036,
         wrl_2021: global.VRMG_PRESETS.PRESET_WEST_RAIL_2021,
+        kwr_2003: global.VRMG_PRESETS.PRESET_KCR_WEST_RAIL_2003,
+        tml1_2020: global.VRMG_PRESETS.PRESET_TML_PHASE1_2020,
+        mos_2019: global.VRMG_PRESETS.PRESET_MOS_2019,
         twl_2036: global.VRMG_PRESETS.PRESET_TWL_2036,
         ktl_2036: global.VRMG_PRESETS.PRESET_KTL_2036,
         isl_2036: global.VRMG_PRESETS.PRESET_ISL_2036,
         tkl_polam: global.VRMG_PRESETS.PRESET_TKL_POLAM,
         tkl_northpoint: global.VRMG_PRESETS.PRESET_TKL_NORTHPOINT,
-        tkl_polam_2036: global.VRMG_PRESETS.PRESET_TKL_POLAM_2036,
-        tkl_northpoint_2036: global.VRMG_PRESETS.PRESET_TKL_NORTHPOINT_2036,
+        tkl_polam_2046: global.VRMG_PRESETS.PRESET_TKL_POLAM_2046,
+        tkl_tamar_2046: global.VRMG_PRESETS.PRESET_TKL_TAMAR_2046,
         sil_2036: global.VRMG_PRESETS.PRESET_SIL_2036,
         silw: global.VRMG_PRESETS.PRESET_SILW,
         nol_2046: global.VRMG_PRESETS.PRESET_NOL_2046,
         disneyland: global.VRMG_PRESETS.PRESET_DISNEYLAND,
         tungchung: global.VRMG_PRESETS.PRESET_TUNG_CHUNG,
+        tcl_2036: global.VRMG_PRESETS.PRESET_TCL_2036,
         ael: global.VRMG_PRESETS.PRESET_AIRPORT_EXPRESS,
     });
 
@@ -940,7 +944,9 @@
         if ($('#sel-preset')) $('#sel-preset').value = key;
         state.selectedStnId = '';
         state.lastUseU = null;
-        setParam({ ...target, styleSystem: target.styleSystem || state.param.styleSystem });
+        const catEntry = (global.VRMG_PRESETS.PRESET_CATALOG || []).find(c => c.id === key);
+        const nextStyle = target.styleSystem || (catEntry?.category === 'hk' ? 'mtr' : state.param.styleSystem);
+        setParam({ ...target, styleSystem: nextStyle });
         showToast(`已載入範本：${target.line_name[0]}`);
         return true;
     }

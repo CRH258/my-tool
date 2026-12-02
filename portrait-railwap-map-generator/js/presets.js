@@ -123,32 +123,68 @@
         return list;
     }
 
-    function cropLinearPresetStnList(srcStnList, endZh) {
+    function cropLinearPresetStnList(srcStnList, startZh, endZh, reverse = false) {
         const list = {
             linestart: { parents: [], children: [] },
             lineend: { parents: [], children: [] },
         };
-        const orderedIds = [];
+        const entries = [];
+        let started = !startZh;
         let cur = srcStnList.linestart?.children?.[0];
         while (cur && cur !== 'lineend' && srcStnList[cur]) {
-            const clone = JSON.parse(JSON.stringify(srcStnList[cur]));
-            orderedIds.push(cur);
-            list[cur] = clone;
-            if (clone.localisedName?.zh === endZh) break;
-            cur = clone.children?.[0];
+            const orig = srcStnList[cur];
+            if (!started && orig.localisedName?.zh === startZh) started = true;
+            if (started) {
+                entries.push([cur, JSON.parse(JSON.stringify(orig))]);
+                if (orig.localisedName?.zh === endZh) break;
+            }
+            cur = orig.children?.[0];
         }
-        if (!orderedIds.length) {
+        if (reverse) entries.reverse();
+        if (!entries.length) {
             list.linestart.children = ['lineend'];
             list.lineend.parents = ['linestart'];
             return list;
         }
+        const orderedIds = entries.map(([id]) => id);
         list.linestart.children = [orderedIds[0]];
-        orderedIds.forEach((id, i) => {
-            list[id].parents = [i === 0 ? 'linestart' : orderedIds[i - 1]];
-            list[id].children = [i === orderedIds.length - 1 ? 'lineend' : orderedIds[i + 1]];
+        entries.forEach(([id, clone], i) => {
+            clone.parents = [i === 0 ? 'linestart' : orderedIds[i - 1]];
+            clone.children = [i === orderedIds.length - 1 ? 'lineend' : orderedIds[i + 1]];
+            list[id] = clone;
         });
         list.lineend.parents = [orderedIds[orderedIds.length - 1]];
         return list;
+    }
+
+    function makeCroppedTmlPreset({ lineName, theme, startZh, endZh, reverse = false, styleSystem, mutateStnList }) {
+        const stnList = cropLinearPresetStnList(PRESET_MTR_DEMO.stn_list, startZh, endZh, reverse);
+        if (mutateStnList) mutateStnList(stnList);
+        return {
+            ...PRESET_MTR_DEMO,
+            meta: {
+                ...PRESET_MTR_DEMO.meta,
+                illustrator: '',
+                date: '',
+                showLegend: false,
+            },
+            line_name: lineName,
+            theme,
+            ...(styleSystem ? { styleSystem } : {}),
+            headerMode: 'mtr',
+            showTopLeftLineName: false,
+            platform: {
+                ...PRESET_MTR_DEMO.platform,
+                nums: ['1'],
+                arrowSide: 'left',
+                arrowAngle: 180,
+            },
+            canvas: { ...PRESET_MTR_DEMO.canvas },
+            layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+            direction: 'none',
+            current_stn_idx: '',
+            stn_list: stnList,
+        };
     }
 
     const line = (id, zh, en, color, facility, noTick = false, showInDest = false) => ({
@@ -692,30 +728,60 @@
         ]),
     };
 
-    const PRESET_WEST_RAIL_2021 = {
-        ...PRESET_MTR_DEMO,
-        meta: {
-            ...PRESET_MTR_DEMO.meta,
-            showLegend: false,
-        },
-        line_name: ['西鐵綫', 'West Rail Line'],
+    const PRESET_WEST_RAIL_2021 = makeCroppedTmlPreset({
+        lineName: ['西鐵綫', 'West Rail Line'],
         theme: ['hongkong', 'wrl', '#a3238f', '#ffffff'],
-        headerMode: 'mtr',
-        showTopLeftLineName: false,
-        platform: {
-            ...PRESET_MTR_DEMO.platform,
-            nums: ['1'],
-            arrowSide: 'left',
-            arrowAngle: 180,
-        },
-        canvas: { ...PRESET_MTR_DEMO.canvas },
-        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
-        direction: 'none',
-        current_stn_idx: '',
-        stn_list: cropLinearPresetStnList(PRESET_MTR_DEMO.stn_list, '紅磡'),
-    };
+        startZh: '屯門',
+        endZh: '紅磡',
+    });
 
-    function makeTklPreset(direction, platformCfg, currentId, transfersById, paidAreaById = {}) {
+    const PRESET_KCR_WEST_RAIL_2003 = makeCroppedTmlPreset({
+        lineName: ['九廣西鐵', 'KCR West Rail'],
+        theme: ['hongkong', 'kwr', '#a3238f', '#ffffff'],
+        startZh: '屯門',
+        endZh: '南昌',
+        styleSystem: 'kcrc',
+        mutateStnList: stnList => {
+            Object.values(stnList).forEach(st => {
+                if (!st?.localisedName) return;
+                if (st.localisedName.zh === '美孚') {
+                    st.transfer = {
+                        tick_direc: 'r',
+                        paid_area: true,
+                        groups: [{ lines: [line('mtr_twl', '轉乘地鐵荃灣線', 'MTR Tsuen Wan Line', '#a2aaad')] }],
+                    };
+                } else if (st.localisedName.zh === '南昌') {
+                    st.transfer = {
+                        tick_direc: 'r',
+                        paid_area: true,
+                        groups: [{ lines: [line('mtr_tcl', '轉乘地鐵東涌線', 'MTR Tung Chung Line', '#a2aaad')] }],
+                    };
+                } else if (st.transfer?.groups?.[0]?.lines) {
+                    st.transfer.groups[0].lines = st.transfer.groups[0].lines.map(ln =>
+                        ln.name?.[0] === '輕鐵' ? { ...ln, facility: 'lightrail' } : ln
+                    );
+                }
+            });
+        },
+    });
+
+    const PRESET_TML_PHASE1_2020 = makeCroppedTmlPreset({
+        lineName: ['屯馬綫一期', 'Tuen Ma Line Phase 1'],
+        theme: ['hongkong', 'tml', '#923011', '#ffffff'],
+        startZh: '啟德',
+        endZh: '烏溪沙',
+        reverse: true,
+    });
+
+    const PRESET_MOS_2019 = makeCroppedTmlPreset({
+        lineName: ['馬鞍山綫', 'Ma On Shan Line'],
+        theme: ['hongkong', 'mol', '#923011', '#ffffff'],
+        startZh: '大圍',
+        endZh: '烏溪沙',
+        reverse: true,
+    });
+
+    function makeTklPreset(direction, platformCfg, currentId, transfersById, paidAreaById = {}, extended2046 = false) {
         const tr = id => {
             const spec = transfersById[id];
             const groups =
@@ -728,6 +794,38 @@
                 groups,
             };
         };
+        const westExtension = extended2046
+            ? {
+                  tamar: {
+                      localisedName: { zh: '添馬', en: 'Tamar' },
+                      parents: ['linestart'], children: ['exhibition'],
+                      special: { intercityTerminal: false },
+                      transfer: tr('tamar'),
+                  },
+                  exhibition: {
+                      localisedName: { zh: '會展', en: 'Exhibition Centre' },
+                      parents: ['tamar'], children: ['cwbnorth'],
+                      special: { intercityTerminal: false },
+                      transfer: tr('exhibition'),
+                  },
+                  cwbnorth: {
+                      localisedName: { zh: '銅鑼灣北', en: 'Causeway Bay North' },
+                      parents: ['exhibition'], children: ['northpoint'],
+                      special: { intercityTerminal: false },
+                      transfer: tr('cwbnorth'),
+                  },
+              }
+            : {};
+        const eastExtension = extended2046
+            ? {
+                  fattongo: {
+                      localisedName: { zh: '佛堂澳', en: 'Fat Tong O' },
+                      parents: ['lohaspark'], children: ['lineend'],
+                      special: { intercityTerminal: false },
+                      transfer: tr('fattongo'),
+                  },
+              }
+            : {};
         return {
             version: '1.0',
             meta: {
@@ -749,10 +847,11 @@
             direction,
             current_stn_idx: currentId,
             stn_list: {
-                linestart: { parents: [], children: ['northpoint'], branch: { right: ['nonthrough', ''] } },
+                linestart: { parents: [], children: [extended2046 ? 'tamar' : 'northpoint'], branch: { right: ['nonthrough', ''] } },
+                ...westExtension,
                 northpoint: {
                     localisedName: { zh: '北角', en: 'North Point' },
-                    parents: ['linestart'], children: ['quarrybay'],
+                    parents: [extended2046 ? 'cwbnorth' : 'linestart'], children: ['quarrybay'],
                     special: { intercityTerminal: false },
                     transfer: tr('northpoint'),
                 },
@@ -795,13 +894,14 @@
                 },
                 lohaspark: {
                     localisedName: { zh: '康城', en: 'LOHAS Park' },
-                    parents: ['tseungkwano'], children: ['lineend'],
+                    parents: ['tseungkwano'], children: [extended2046 ? 'fattongo' : 'lineend'],
                     special: { intercityTerminal: false },
                     transfer: tr('lohaspark'),
                 },
+                ...eastExtension,
                 lineend: {
-                    parents: ['polam', 'lohaspark'], children: [],
-                    branch: { left: ['through', 'lohaspark'] },
+                    parents: ['polam', extended2046 ? 'fattongo' : 'lohaspark'], children: [],
+                    branch: { left: ['through', extended2046 ? 'fattongo' : 'lohaspark'] },
                 },
             },
         };
@@ -827,33 +927,42 @@
         }
     );
 
-    const PRESET_TKL_POLAM_2036 = makeTklPreset(
+    const TKL_2046_COMMON_TR = {
+        tamar: [line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e')],
+        exhibition: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')],
+        northpoint: [line('isl', '港島綫往堅尼地城', 'Island Line towards Kennedy Town', '#007dc5')],
+        quarrybay: [line('isl', '港島綫往柴灣', 'Island Line towards Chai Wan', '#007dc5')],
+    };
+
+    const PRESET_TKL_POLAM_2046 = makeTklPreset(
         'r',
         { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
         '',
         {
+            ...TKL_2046_COMMON_TR,
             yautong: [
                 { lines: [line('ktl', '觀塘綫往黃埔', 'Kwun Tong Line towards Whampoa', '#00af41')] },
                 { name: ['油塘東', 'Yau Tong East'], lines: [line('ekl', '東九龍綫', 'East Kowloon Line', '#009759')] },
             ],
         },
-        { yautong: false }
+        { yautong: false },
+        true
     );
 
-    const PRESET_TKL_NORTHPOINT_2036 = makeTklPreset(
+    const PRESET_TKL_TAMAR_2046 = makeTklPreset(
         'l',
         { nums: ['2'], arrowSide: 'right', arrowType: 'angle', arrowAngle: 0, destScope: 'direction', customDest: '' },
         '',
         {
-            northpoint: [line('isl', '港島綫往堅尼地城', 'Island Line towards Kennedy Town', '#007dc5')],
-            quarrybay: [line('isl', '港島綫往柴灣', 'Island Line towards Chai Wan', '#007dc5')],
+            ...TKL_2046_COMMON_TR,
             yautong: [
                 { lines: [] },
                 { name: ['油塘東', 'Yau Tong East'], lines: [line('ekl', '東九龍綫', 'East Kowloon Line', '#009759')] },
             ],
             tiukengleng: [line('ktl', '觀塘綫往黃埔', 'Kwun Tong Line towards Whampoa', '#00af41')],
         },
-        { yautong: false }
+        { yautong: false },
+        true
     );
 
     const PRESET_DISNEYLAND = {
@@ -886,6 +995,63 @@
         ]),
     };
 
+    const TCL_SUNNY_TO_HK_STATIONS = [
+        {
+            zh: '欣澳',
+            en: 'Sunny Bay',
+            groups: [{ lines: [line('drl', '迪士尼綫', 'Disneyland Resort Line', '#f173ac', 'disney', false, true)] }],
+        },
+        {
+            zh: '青衣',
+            en: 'Tsing Yi',
+            groups: [{ lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] }],
+        },
+        {
+            zh: '荔景',
+            en: 'Lai King',
+            groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }],
+        },
+        {
+            zh: '南昌',
+            en: 'Nam Cheong',
+            groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }],
+        },
+        { zh: '奧運', en: 'Olympic' },
+        {
+            zh: '九龍',
+            en: 'Kowloon',
+            paid_area: false,
+            groups: [
+                { lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] },
+                {
+                    name: ['香港西九龍', 'Hong Kong West Kowloon'],
+                    lines: [line('hsr', '高速鐵路', 'High Speed Rail', '#9d968d', 'hsr')],
+                },
+            ],
+        },
+        {
+            zh: '香港',
+            en: 'Hong Kong',
+            paid_area: true,
+            groups: [
+                { lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] },
+                {
+                    name: ['中環', 'Central'],
+                    lines: [
+                        line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a'),
+                        line('isl', '港島綫', 'Island Line', '#007dc5'),
+                    ],
+                },
+            ],
+        },
+    ];
+
+    const TCL_TUNG_CHUNG_STN = {
+        zh: '東涌',
+        en: 'Tung Chung',
+        groups: [{ lines: [line('np360', '昂坪360', 'Ngong Ping 360', '#5b7285', 'np360', true)] }],
+    };
+
     const PRESET_TUNG_CHUNG = {
         version: '1.0',
         meta: {
@@ -906,60 +1072,22 @@
         layout: { mode: 'auto', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
         direction: 'none',
         current_stn_idx: '',
+        stn_list: buildLinearStnList([TCL_TUNG_CHUNG_STN, ...TCL_SUNNY_TO_HK_STATIONS]),
+    };
+
+    const PRESET_TCL_2036 = {
+        ...PRESET_TUNG_CHUNG,
+        meta: { ...PRESET_TUNG_CHUNG.meta },
+        platform: { ...PRESET_TUNG_CHUNG.platform, nums: [...PRESET_TUNG_CHUNG.platform.nums] },
+        canvas: { ...PRESET_TUNG_CHUNG.canvas },
+        layout: { ...PRESET_TUNG_CHUNG.layout },
         stn_list: buildLinearStnList([
-            {
-                zh: '東涌',
-                en: 'Tung Chung',
-                groups: [{ lines: [line('np360', '昂坪360', 'Ngong Ping 360', '#5b7285', 'np360', true)] }],
-            },
-            {
-                zh: '欣澳',
-                en: 'Sunny Bay',
-                groups: [{ lines: [line('drl', '迪士尼綫', 'Disneyland Resort Line', '#f173ac', 'disney', false, true)] }],
-            },
-            {
-                zh: '青衣',
-                en: 'Tsing Yi',
-                groups: [{ lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] }],
-            },
-            {
-                zh: '荔景',
-                en: 'Lai King',
-                groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }],
-            },
-            {
-                zh: '南昌',
-                en: 'Nam Cheong',
-                groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }],
-            },
-            { zh: '奧運', en: 'Olympic' },
-            {
-                zh: '九龍',
-                en: 'Kowloon',
-                paid_area: false,
-                groups: [
-                    { lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] },
-                    {
-                        name: ['香港西九龍', 'Hong Kong West Kowloon'],
-                        lines: [line('hsr', '高速鐵路', 'High Speed Rail', '#9d968d', 'hsr')],
-                    },
-                ],
-            },
-            {
-                zh: '香港',
-                en: 'Hong Kong',
-                paid_area: true,
-                groups: [
-                    { lines: [line('ael', '機場快綫', 'Airport Express', '#00888a')] },
-                    {
-                        name: ['中環', 'Central'],
-                        lines: [
-                            line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a'),
-                            line('isl', '港島綫', 'Island Line', '#007dc5'),
-                        ],
-                    },
-                ],
-            },
+            { zh: '東涌西', en: 'Tung Chung West' },
+            TCL_TUNG_CHUNG_STN,
+            { zh: '東涌東', en: 'Tung Chung East' },
+            { zh: '小蠔灣', en: 'Oyster Bay' },
+            ...TCL_SUNNY_TO_HK_STATIONS,
+            { zh: '添馬', en: 'Tamar', groups: [{ lines: [line('tkl', '將軍澳綫', 'Tseung Kwan O Line', '#7d499d')] }] },
         ]),
     };
 
@@ -1661,18 +1789,22 @@
         { id: 'mtrdemo', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', layoutTag: 'U 型', stnCount: 27, preset: PRESET_MTR_DEMO },
         { id: 'tml_2036', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', dirZh: '2036年', dirEn: '2036', layoutTag: 'U 型', stnCount: 30, preset: PRESET_TML_2036 },
         { id: 'wrl_2021', category: 'hk', code: 'WRL', zh: '西鐵綫', en: 'West Rail Line', dirZh: '2021年', dirEn: '2021', layoutTag: '直式', stnCount: 12, preset: PRESET_WEST_RAIL_2021 },
+        { id: 'kwr_2003', category: 'hk', code: 'KWR', zh: '九廣西鐵', en: 'KCR West Rail', dirZh: '2003年 · 九鐵', dirEn: '2003, KCR', layoutTag: '直式', stnCount: 9, preset: PRESET_KCR_WEST_RAIL_2003 },
+        { id: 'tml1_2020', category: 'hk', code: 'TML', zh: '屯馬綫一期', en: 'Tuen Ma Line Phase 1', dirZh: '2020年', dirEn: '2020', layoutTag: '直式', stnCount: 12, preset: PRESET_TML_PHASE1_2020 },
+        { id: 'mos_2019', category: 'hk', code: 'MOL', zh: '馬鞍山綫', en: 'Ma On Shan Line', dirZh: '2019年', dirEn: '2019', layoutTag: '直式', stnCount: 9, preset: PRESET_MOS_2019 },
         { id: 'twl_2036', category: 'hk', code: 'TWL', zh: '荃灣綫', en: 'Tsuen Wan Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 16, preset: PRESET_TWL_2036 },
         { id: 'ktl_2036', category: 'hk', code: 'KTL', zh: '觀塘綫', en: 'Kwun Tong Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 17, preset: PRESET_KTL_2036 },
         { id: 'isl_2036', category: 'hk', code: 'ISL', zh: '港島綫', en: 'Island Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 17, preset: PRESET_ISL_2036 },
         { id: 'tkl_polam', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往寶琳 / 康城', dirEn: 'to Po Lam / LOHAS Park', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_TKL_POLAM },
         { id: 'tkl_northpoint', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往北角', dirEn: 'to North Point', layoutTag: '直式匯聚', stnCount: 8, preset: PRESET_TKL_NORTHPOINT },
-        { id: 'tkl_polam_2036', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往寶琳 / 康城 · 2036年', dirEn: 'to Po Lam / LOHAS Park, 2036', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_TKL_POLAM_2036 },
-        { id: 'tkl_northpoint_2036', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往北角 · 2036年', dirEn: 'to North Point, 2036', layoutTag: '直式匯聚', stnCount: 8, preset: PRESET_TKL_NORTHPOINT_2036 },
+        { id: 'tkl_polam_2046', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往寶琳 / 佛堂澳 · 2046年', dirEn: 'to Po Lam / Fat Tong O, 2046', layoutTag: 'Y 型分岔', stnCount: 12, preset: PRESET_TKL_POLAM_2046 },
+        { id: 'tkl_tamar_2046', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往添馬 · 2046年', dirEn: 'to Tamar, 2046', layoutTag: '直式匯聚', stnCount: 12, preset: PRESET_TKL_TAMAR_2046 },
         { id: 'sil_2036', category: 'hk', code: 'SIL', zh: '南港島綫', en: 'South Island Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 5, preset: PRESET_SIL_2036 },
         { id: 'silw', category: 'hk', code: 'SIL(W)', zh: '南港島綫（西段）', en: 'South Island Line (West)', layoutTag: '直式', stnCount: 8, preset: PRESET_SILW },
         { id: 'nol_2046', category: 'hk', code: 'NOL', zh: '北環綫', en: 'Northern Link', dirZh: '2046年', dirEn: '2046', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_NOL_2046 },
         { id: 'disneyland', category: 'hk', code: 'DRL', zh: '迪士尼綫', en: 'Disneyland Resort Line', layoutTag: '直式', stnCount: 2, preset: PRESET_DISNEYLAND },
         { id: 'tungchung', category: 'hk', code: 'TCL', zh: '東涌綫', en: 'Tung Chung Line', layoutTag: '直式', stnCount: 8, preset: PRESET_TUNG_CHUNG },
+        { id: 'tcl_2036', category: 'hk', code: 'TCL', zh: '東涌綫', en: 'Tung Chung Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 12, preset: PRESET_TCL_2036 },
         { id: 'ael', category: 'hk', code: 'AEL', zh: '機場快綫', en: 'Airport Express', layoutTag: '直式', stnCount: 5, preset: PRESET_AIRPORT_EXPRESS },
     ];
 
@@ -1690,18 +1822,22 @@
         PRESET_MTR_DEMO,
         PRESET_TML_2036,
         PRESET_WEST_RAIL_2021,
+        PRESET_KCR_WEST_RAIL_2003,
+        PRESET_TML_PHASE1_2020,
+        PRESET_MOS_2019,
         PRESET_TWL_2036,
         PRESET_KTL_2036,
         PRESET_ISL_2036,
         PRESET_TKL_POLAM,
         PRESET_TKL_NORTHPOINT,
-        PRESET_TKL_POLAM_2036,
-        PRESET_TKL_NORTHPOINT_2036,
+        PRESET_TKL_POLAM_2046,
+        PRESET_TKL_TAMAR_2046,
         PRESET_SIL_2036,
         PRESET_SILW,
         PRESET_NOL_2046,
         PRESET_DISNEYLAND,
         PRESET_TUNG_CHUNG,
+        PRESET_TCL_2036,
         PRESET_AIRPORT_EXPRESS,
         buildLinearStnList,
         buildRandomShijingPreset,
