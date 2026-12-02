@@ -183,6 +183,120 @@
   }
   .hdr-mode-card.active .hdr-mode-caption { color: #f4f4f5; font-weight: 600; }
 
+  /* Node topology editor & visual facility icon grid */
+  .node-ed-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .node-ed-tools { display: flex; align-items: center; gap: 3px; }
+  .node-ed-tools button { padding: 2px 6px; font-size: 11px; line-height: 1.2; }
+  #btn-node-zoom-reset { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+  .node-pick-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(74, 222, 128, 0.45); color: #bbf7d0;
+  }
+  .node-pick-banner.active { display: flex; }
+  .node-graph-viewport {
+    position: relative; height: 258px; min-height: 180px; width: 100%; overflow: auto;
+    background: #121214; border: 1px solid var(--border); border-radius: 7px;
+    background-image: radial-gradient(#26262a 1px, transparent 1px); background-size: 16px 16px;
+    cursor: grab; touch-action: pan-x pan-y;
+  }
+  .node-graph-viewport.dragging { cursor: grabbing; user-select: none; }
+  .node-graph-sizer { position: relative; min-width: 100%; min-height: 100%; }
+  .node-graph-stage { position: absolute; left: 0; top: 0; transform-origin: top left; }
+  .node-graph-svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  .node-graph-nodes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .node-wire { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0.78; }
+  .node-wire.siding { stroke-dasharray: 5 4; }
+  .node-wire-origin { fill: none; stroke: #60a5fa; stroke-width: 5.5; stroke-linecap: round; opacity: 0.85; }
+  .node-wire-hit {
+    fill: none; stroke: #4ade80; stroke-width: 7; stroke-linecap: round;
+    opacity: 0.82; cursor: pointer; pointer-events: stroke;
+  }
+  .node-wire-hit:hover { stroke: #86efac; opacity: 1; }
+
+  .stn-node-card {
+    position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    background: #1b1b1f; border: 1.5px solid #3f3f46; border-radius: 7px;
+    padding: 4px 8px 7px; text-align: left; cursor: pointer; overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38); user-select: none; touch-action: manipulation;
+    transition: border-color .12s, background .12s;
+  }
+  .stn-node-card:hover { border-color: #71717a; background: #232329; }
+  .stn-node-card.active {
+    border-color: #60a5fa; background: #1e293b;
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.28);
+  }
+  .node-title-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
+  .node-zh {
+    font-size: 12px; font-weight: 600; color: #f4f4f5; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0;
+  }
+  .node-badges { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .node-badge { background: #2e2e34; color: #d4d4d8; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 1.4; }
+  .node-badge.nr { background: #3f3f46; color: #f4f4f5; }
+  .node-cur-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    background: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+  }
+  .node-en {
+    font-size: 9.5px; color: var(--muted); line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .node-color-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none; }
+
+  .node-edge-plus {
+    position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); padding: 0;
+    border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+    background: #26262a; border: 1.5px solid #52525b; color: #e4e4e7;
+    font-size: 13px; font-weight: 700; line-height: 1; z-index: 4; white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); touch-action: manipulation;
+  }
+  .node-edge-plus:hover { background: #3b82f6; border-color: #93c5fd; color: #ffffff; transform: translate(-50%, -50%) scale(1.08); }
+  .node-edge-plus.is-merge-target {
+    width: auto; min-width: 48px; padding: 0 8px; height: 22px; font-size: 10.5px;
+    background: #16a34a; border-color: #4ade80; color: #ffffff;
+  }
+  .node-edge-plus.is-merge-target:hover { background: #22c55e; }
+  .node-edge-plus.is-origin { background: #2563eb; border-color: #93c5fd; color: #ffffff; width: 24px; font-size: 10px; }
+
+  .node-edge-menu {
+    position: fixed; z-index: 1200; min-width: 172px; padding: 4px;
+    background: #1f1f24; border: 1px solid #52525b; border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); display: none; flex-direction: column; gap: 3px;
+  }
+  .node-edge-menu.open { display: flex; }
+  .node-menu-item {
+    display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 9px;
+    background: transparent; border: none; border-radius: 5px; color: #f4f4f5;
+    font-size: 12px; font-weight: 500; text-align: left; cursor: pointer;
+  }
+  .node-menu-item:hover { background: #3f3f46; }
+  .node-menu-hint { font-size: 10px; color: var(--muted); margin-left: auto; }
+
+  .node-modal-dialog { width: 840px; max-width: 95vw; height: 84vh; max-height: 84vh; }
+  .node-modal-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-height: 0; }
+  .node-modal-body .node-graph-viewport { flex: 1; height: auto; min-height: 0; }
+
+  /* Facility icon 5x2 visual grid */
+  .fac-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 4px; }
+  .fac-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 5px 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--muted); cursor: pointer; min-width: 0; touch-action: manipulation;
+  }
+  .fac-tile:hover { border-color: #71717a; color: #f4f4f5; background: #222227; }
+  .fac-tile.active {
+    border-color: #60a5fa; background: rgba(59, 130, 246, 0.16); color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.28);
+  }
+  .fac-icon-box {
+    width: 24px; height: 24px; border-radius: 4px; background: #ffffff;
+    display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;
+  }
+  .fac-icon-box.none { background: #26262a; border: 1px dashed #52525b; color: #9ca3af; }
+  .fac-icon-box img { width: 20px; height: 20px; object-fit: contain; display: block; }
+  .fac-lbl { font-size: 10px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
   /* Station list & editor */
   .stn-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 175px; overflow-y: auto; padding: 2px; }
   .stn-chip {
@@ -684,9 +798,31 @@
 
         <!-- TAB 2: Station Editor -->
         <div class="tab-pane" data-pane="stations">
-          <div class="section-card">
-            <div class="section-title">選擇車站編輯</div>
-            <div id="stn-chip-list" class="stn-chips"></div>
+          <div class="section-card" id="node-editor-card">
+            <div class="node-ed-head">
+              <div class="section-title" style="margin:0;">路線節點編輯 <span id="node-stn-count" class="muted"></span></div>
+              <div class="node-ed-tools" id="node-ed-tools">
+                <button type="button" id="btn-node-zoom-out" title="縮小節點圖">－</button>
+                <button type="button" id="btn-node-zoom-reset" title="重設縮放 100%">100%</button>
+                <button type="button" id="btn-node-zoom-in" title="放大節點圖">＋</button>
+                <button type="button" id="btn-node-zoom-fit" title="適配闊度">適配</button>
+                <button type="button" id="btn-node-expand" title="展開大窗檢視">展開</button>
+              </div>
+            </div>
+            <div id="node-pick-banner" class="node-pick-banner">
+              <span>請點選高亮主線線段作為支線匯合點</span>
+              <button type="button" id="btn-cancel-siding-pick" class="btn-xs">取消</button>
+            </div>
+            <div id="node-dock-host">
+              <div id="node-graph-viewport" class="node-graph-viewport">
+                <div id="node-graph-sizer" class="node-graph-sizer">
+                  <div id="node-graph-stage" class="node-graph-stage">
+                    <svg id="node-graph-svg" class="node-graph-svg"></svg>
+                    <div id="node-graph-nodes" class="node-graph-nodes"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="section-card" id="stn-editor-body"></div>
         </div>
@@ -836,6 +972,26 @@
   </div>
 </div>
 
+<div id="node-expand-modal" class="lp-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-label="展開路線節點編輯器">
+  <div class="lp-dialog node-modal-dialog">
+    <div class="lp-header">
+      <div class="section-title" style="margin:0;">路線節點拓撲編輯器</div>
+      <div class="node-ed-tools">
+        <button type="button" id="btn-node-modal-zoom-out" title="縮小節點圖">－</button>
+        <button type="button" id="btn-node-modal-zoom-reset" title="重設縮放 100%">100%</button>
+        <button type="button" id="btn-node-modal-zoom-in" title="放大節點圖">＋</button>
+        <button type="button" id="btn-node-modal-zoom-fit" title="適配闊度">適配</button>
+        <button type="button" id="node-expand-close" class="btn-xs" title="關閉 (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="node-modal-body" class="node-modal-body">
+      <div id="node-modal-pick-host"></div>
+    </div>
+  </div>
+</div>
+
+<div id="node-edge-menu" class="node-edge-menu" role="menu"></div>
+
 <div id="toast" class="toast"></div>
 
 <!-- Bundled Fonts: self-contained WOFF2 inside index.html so all browsers/deployments & PNG/SVG exports work on any computer -->
@@ -850,10 +1006,10 @@ window.VRMG_WEB_FONT_MANIFEST = {
 window.VRMG_BUNDLED_FONTS = {};
 </script>
 <script src="js/presets.js?v=2c00b3a249"></script>
-<script src="js/graph.js?v=529e50ba8e"></script>
-<script src="js/layout.js?v=8cdca225de"></script>
+<script src="js/graph.js?v=ec8660f87d"></script>
+<script src="js/layout.js?v=a476b54c31"></script>
 <script src="js/renderer.js?v=0ac4bed5f4"></script>
 <script src="js/exporter.js?v=54953f9413"></script>
-<script src="js/app.js?v=56fd435fe5"></script>
+<script src="js/app.js?v=c2ccbb44bd"></script>
 </body>
 </html>

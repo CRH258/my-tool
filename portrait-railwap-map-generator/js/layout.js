@@ -234,84 +234,11 @@
     }
 
     /**
-     * Detect open-jaw fork branches and mid-line siding branches from RMG branch list.
+     * Layout straight vertical route with open-jaw Y-fork branches and sidings.
      */
-    function analyzeBranches(branches, mainDisplayOrder, stnList) {
-        const openJaws = [];
-        const sidings = [];
-        const mainSet = new Set(mainDisplayOrder);
-
-        branches.slice(1).forEach(rawB => {
-            const isLeftOpen = rawB[0] === 'linestart';
-            const isRightOpen = rawB[rawB.length - 1] === 'lineend';
-            const clean = rawB.filter(id => id !== 'linestart' && id !== 'lineend');
-            if (clean.length === 0) return;
-
-            if (isLeftOpen || isRightOpen) {
-                const forkId = isLeftOpen ? clean[clean.length - 1] : clean[0];
-                const branchStations = clean.filter(id => id !== forkId);
-                // Find the parallel main-trunk stations sharing the same end beyond forkId
-                const forkIdx = mainDisplayOrder.indexOf(forkId);
-                if (forkIdx === -1 || branchStations.length === 0) return;
-
-                // Determine whether fork branches go UP (above forkId in display) or DOWN (below forkId)
-                // Check which side of forkId in mainDisplayOrder leads to the open-jaw terminal
-                const mainSiblingCandidate = isLeftOpen
-                    ? stnList.linestart.children.find(id => mainSet.has(id))
-                    : stnList.lineend.parents.find(id => mainSet.has(id));
-
-                // Fallback: look at main branch's terminal adjacent to forkId
-                const firstMainSibling = mainDisplayOrder[0];
-                const lastMainSibling = mainDisplayOrder[mainDisplayOrder.length - 1];
-                const distToTop = forkIdx;
-                const distToBot = mainDisplayOrder.length - 1 - forkIdx;
-
-                let goUp = distToTop <= distToBot;
-                if (mainSiblingCandidate) {
-                    const sibIdx = mainDisplayOrder.indexOf(mainSiblingCandidate);
-                    if (sibIdx !== -1 && sibIdx !== forkIdx) {
-                        goUp = sibIdx < forkIdx;
-                    }
-                } else {
-                    goUp = firstMainSibling !== forkId ? distToTop < distToBot : true;
-                }
-
-                // Main stations parallel to the branch
-                const mainParallel = goUp
-                    ? mainDisplayOrder.slice(0, forkIdx) // top -> just above forkId
-                    : mainDisplayOrder.slice(forkIdx + 1); // just below forkId -> bottom
-
-                // Order branchStations outward from forkId (nearest fork -> terminal)
-                const outwardBranch = isLeftOpen ? branchStations.slice().reverse() : branchStations.slice();
-
-                openJaws.push({
-                    forkId,
-                    goUp,
-                    mainParallel,
-                    branchStations: outwardBranch,
-                });
-            } else {
-                // Mid-line siding (e.g. Racecourse)
-                const anchorA = clean[0];
-                const anchorB = clean[clean.length - 1];
-                const sidingStations = clean.slice(1, -1);
-                if (sidingStations.length === 0) return;
-                const idxA = mainDisplayOrder.indexOf(anchorA);
-                const idxB = mainDisplayOrder.indexOf(anchorB);
-                if (idxA === -1 || idxB === -1) return;
-                const topAnchor = idxA < idxB ? anchorA : anchorB;
-                const botAnchor = idxA < idxB ? anchorB : anchorA;
-                const orderedSiding = idxA < idxB ? sidingStations.slice() : sidingStations.slice().reverse();
-                sidings.push({ topAnchor, botAnchor, sidingStations: orderedSiding });
-            }
-        });
-
-        return { openJaws, sidings };
-    }
-
     function computeStraightLayout(mainOrdered, branches, stnList, stnStates, directCountFn, hasOsiFn, canvasW, canvasH, showTopLeftLineName, hasFooter = true, osiCountFn = () => 0, metrics = REF) {
         const m = metrics || REF;
-        const { openJaws, sidings } = analyzeBranches(branches, mainOrdered, stnList);
+        const { openJaws, sidings } = global.VRMG_GRAPH.analyzeBranches(branches, mainOrdered, stnList);
         const hasOpenJaw = openJaws.length > 0;
         const forkIds = new Set(openJaws.map(o => o.forkId));
         const topJaw = openJaws.find(o => o.goUp);

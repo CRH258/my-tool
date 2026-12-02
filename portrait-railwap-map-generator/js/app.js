@@ -13,6 +13,10 @@
         lastUseU: null,
         selectedStnId: '',
         zoom: 'fit',
+        nodeZoom: 'fit',
+        nodeLastZoom: 1,
+        nodeExpanded: false,
+        sidingPick: null,
         assets: {
             icons: {},
             arrows: {},
@@ -535,7 +539,10 @@
                     pendingClickTimer = null;
                     state.selectedStnId = stnId;
                     state.param.current_stn_idx = stnId;
+                    state.sidingPick = null;
+                    closeNodeEdgeMenu();
                     setParam(state.param);
+                    requestAnimationFrame(() => scrollNodeCardIntoView(stnId));
                 }, 220);
             });
             elNode.addEventListener('dblclick', e => {
@@ -591,29 +598,526 @@
         });
     }
 
-    function renderStationListAndEditor() {
-        const p = state.param;
-        const { all } = global.VRMG_GRAPH.getOrderedStations(p.stn_list);
-        const listEl = $('#stn-chip-list');
-        listEl.innerHTML = '';
+    const BUILTIN_FACILITIES = [
+        { key: '', label: '無圖示' },
+        { key: 'hsr', label: '高鐵' },
+        { key: 'railway', label: '國鐵' },
+        { key: 'nr', label: '城際 NR' },
+        { key: 'airport', label: '機場' },
+        { key: 'lightrail', label: '輕鐵' },
+        { key: 'disney', label: '迪士尼' },
+        { key: 'np360', label: '纜車' },
+        { key: 'ferry', label: '渡輪' },
+        { key: 'bus', label: '巴士' },
+    ];
 
-        all.forEach((id, idx) => {
-            const st = p.stn_list[id];
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className =
-                'stn-chip' +
-                (id === state.selectedStnId ? ' active' : '') +
-                (id === p.current_stn_idx ? ' is-current' : '');
-            const trCount = st.transfer?.groups?.[0]?.lines?.length || 0;
-            btn.innerHTML = `<span class="num">${idx + 1}</span><span class="nm">${st.localisedName.zh}</span>${trCount >= 2 ? `<span class="badge">${trCount}線</span>` : ''}${st.special?.intercityTerminal ? '<span class="badge nr">NR</span>' : ''}`;
-            btn.onclick = () => {
-                state.selectedStnId = id;
-                renderStationListAndEditor();
-            };
-            listEl.appendChild(btn);
+    function resolveFacilityPreviewUrl(key) {
+        if (!key) return '';
+        if (state.assets.icons[key]) return state.assets.icons[key];
+        const raw = global.VRMG_PRESETS.DEFAULT_ICON_SVGS?.[key];
+        if (!raw) return '';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw.replaceAll('CURRENT_INK', '#123254'));
+    }
+
+    function closeNodeEdgeMenu() {
+        const menu = $('#node-edge-menu');
+        if (menu) {
+            menu.classList.remove('open');
+            menu.innerHTML = '';
+        }
+    }
+
+    function openNodeExpandModal(open) {
+        const modal = $('#node-expand-modal');
+        const dockHost = $('#node-dock-host');
+        const modalBody = $('#node-modal-body');
+        const dockHead = $('#node-editor-card .node-ed-head');
+        const modalPickHost = $('#node-modal-pick-host');
+        const banner = $('#node-pick-banner');
+        const vp = $('#node-graph-viewport');
+        if (!modal || !dockHost || !modalBody || !vp) return;
+
+        state.nodeExpanded = Boolean(open);
+        closeNodeEdgeMenu();
+        if (state.nodeExpanded) {
+            if (banner && modalPickHost) modalPickHost.appendChild(banner);
+            modalBody.appendChild(vp);
+            modal.style.display = 'flex';
+        } else {
+            if (banner && dockHead) dockHead.after(banner);
+            dockHost.appendChild(vp);
+            modal.style.display = 'none';
+        }
+        requestAnimationFrame(() => applyNodeZoom());
+    }
+
+    function computeNodeEditorGraph(param) {
+        const G = global.VRMG_GRAPH;
+        const stnList = param.stn_list;
+        const { main, branches } = G.getOrderedStations(stnList);
+        const useU = global.VRMG_LAYOUT.detectUseU(param);
+        const displayReversed = !useU && param.layout?.upwardActive !== false && param.direction === 'r';
+        const mainDisplay = displayReversed ? main.slice().reverse() : main.slice();
+        const { openJaws, sidings } = G.analyzeBranches(branches, mainDisplay, stnList);
+
+        const hasBranches = openJaws.length > 0 || sidings.length > 0;
+        const cardW = hasBranches ? 132 : 186;
+        const cardH = 44;
+        const colPitch = hasBranches ? 152 : 200;
+        const rowPitch = 76;
+
+        const nM = mainDisplay.length;
+        const stepRows = new Array(Math.max(0, nM - 1)).fill(1);
+        sidings.forEach(sid => {
+            const topI = mainDisplay.indexOf(sid.topAnchor);
+            const botI = mainDisplay.indexOf(sid.botAnchor);
+            if (topI < 0 || botI <= topI) return;
+            const curSpan = stepRows.slice(topI, botI).reduce((a, b) => a + b, 0);
+            const needSpan = sid.sidingStations.length + 1;
+            if (needSpan > curSpan) stepRows[topI] += needSpan - curSpan;
         });
 
+        const topJaw = openJaws.find(o => o.goUp);
+        const botJaw = openJaws.find(o => !o.goUp);
+        const extraTop = topJaw ? Math.max(0, topJaw.branchStations.length - topJaw.mainParallel.length) : 0;
+        const rowY = [];
+        let curRow = extraTop;
+        for (let i = 0; i < nM; i++) {
+            rowY[i] = curRow * rowPitch;
+            if (i < nM - 1) curRow += stepRows[i];
+        }
+
+        const pos = {};
+        mainDisplay.forEach((id, i) => {
+            pos[id] = { id, x: 0, y: rowY[i], isSiding: false };
+        });
+
+        openJaws.forEach(oj => {
+            const forkY = pos[oj.forkId]?.y ?? 0;
+            const orderedPar = oj.goUp ? oj.mainParallel.slice().reverse() : oj.mainParallel.slice();
+            const nPar = orderedPar.length;
+            const nBr = oj.branchStations.length;
+            const maxLen = Math.max(nPar, nBr);
+            const dirY = oj.goUp ? -1 : 1;
+
+            // Anchor terminus at outer row and distribute shorter arm smoothly
+            const outerY = forkY + dirY * maxLen * rowPitch;
+            orderedPar.forEach((id, k) => {
+                pos[id].x = 0.52 * colPitch;
+                if (nPar === maxLen) {
+                    // keep rowY aligned cleanly from fork outward
+                } else if (nPar === 1) {
+                    pos[id].y = outerY;
+                } else {
+                    const innerY = forkY + dirY * rowPitch;
+                    pos[id].y = innerY + ((outerY - innerY) * k) / (nPar - 1);
+                }
+            });
+            oj.branchStations.forEach((id, k) => {
+                const y =
+                    nBr === 1
+                        ? outerY
+                        : forkY + dirY * rowPitch + ((outerY - (forkY + dirY * rowPitch)) * k) / (nBr - 1);
+                pos[id] = { id, x: -0.52 * colPitch, y, isSiding: false };
+            });
+        });
+
+        sidings.forEach(sid => {
+            const topY = pos[sid.topAnchor]?.y ?? 0;
+            const botY = pos[sid.botAnchor]?.y ?? topY + 2 * rowPitch;
+            const nS = sid.sidingStations.length;
+            sid.sidingStations.forEach((id, k) => {
+                const y = topY + ((botY - topY) * (k + 1)) / (nS + 1);
+                pos[id] = { id, x: 1.05 * colPitch, y, isSiding: true };
+            });
+        });
+
+        // Build visual edges & terminal end-stubs
+        const edges = [];
+        const mainSet = new Set(main);
+        Object.keys(pos).forEach(u => {
+            const children = stnList[u]?.children || [];
+            children.forEach(v => {
+                if (v === 'lineend') {
+                    const pu = pos[u];
+                    const sign = displayReversed ? -1 : 1;
+                    const y1 = pu.y + sign * (cardH / 2);
+                    const y2 = y1 + sign * 28;
+                    edges.push({
+                        kind: 'stub',
+                        fromId: u,
+                        toId: 'lineend',
+                        x1: pu.x,
+                        y1,
+                        x2: pu.x,
+                        y2,
+                        mx: pu.x,
+                        my: y1 + sign * 22,
+                        d: `M ${pu.x},${y1} L ${pu.x},${y2}`,
+                        isSiding: pu.isSiding,
+                    });
+                    return;
+                }
+                const pu = pos[u];
+                const pv = pos[v];
+                if (!pv) return;
+                const upFirst = pu.y <= pv.y;
+                const upN = upFirst ? pu : pv;
+                const dnN = upFirst ? pv : pu;
+                const y1 = upN.y + cardH / 2;
+                const y2 = dnN.y - cardH / 2;
+                const my = (y1 + y2) / 2;
+                const mx = (upN.x + dnN.x) / 2;
+                const d =
+                    Math.abs(upN.x - dnN.x) < 1
+                        ? `M ${upN.x},${y1} L ${dnN.x},${y2}`
+                        : `M ${upN.x},${y1} C ${upN.x},${my} ${dnN.x},${my} ${dnN.x},${y2}`;
+                edges.push({
+                    kind: 'link',
+                    fromId: u,
+                    toId: v,
+                    key: `${u}->${v}`,
+                    isMainEdge: mainSet.has(u) && mainSet.has(v) && main.findIndex((id, idx) => id === u && main[idx + 1] === v) >= 0,
+                    isSiding: pu.isSiding || pv.isSiding,
+                    d,
+                    mx,
+                    my,
+                });
+            });
+        });
+
+        (stnList.linestart?.children || []).forEach(v => {
+            const pv = pos[v];
+            if (!pv) return;
+            const sign = displayReversed ? 1 : -1;
+            const y1 = pv.y + sign * (cardH / 2);
+            const y2 = y1 + sign * 28;
+            edges.push({
+                kind: 'stub',
+                fromId: 'linestart',
+                toId: v,
+                x1: pv.x,
+                y1,
+                x2: pv.x,
+                y2,
+                mx: pv.x,
+                my: y1 + sign * 22,
+                d: `M ${pv.x},${y1} L ${pv.x},${y2}`,
+                isSiding: pv.isSiding,
+            });
+        });
+
+        // Compute tight bounding box and normalize to positive SVG/DOM coordinates
+        const allNodes = Object.values(pos);
+        let minX = -cardW / 2;
+        let maxX = cardW / 2;
+        let minY = 0;
+        let maxY = cardH;
+        if (allNodes.length) {
+            minX = Math.min(...allNodes.map(n => n.x - cardW / 2));
+            maxX = Math.max(...allNodes.map(n => n.x + cardW / 2));
+            minY = Math.min(...allNodes.map(n => n.y - cardH / 2), ...edges.map(e => e.my - 14));
+            maxY = Math.max(...allNodes.map(n => n.y + cardH / 2), ...edges.map(e => e.my + 14));
+        }
+
+        const padX = 16;
+        const padY = 18;
+        const offX = -minX + padX;
+        const offY = -minY + padY;
+        const stageW = Math.ceil(maxX - minX + padX * 2);
+        const stageH = Math.ceil(maxY - minY + padY * 2);
+
+        return { pos, edges, cardW, cardH, offX, offY, stageW, stageH, main };
+    }
+
+    function computeEffectiveNodeZoom(stageW) {
+        const vp = $('#node-graph-viewport');
+        const availW = (vp && vp.clientWidth > 40 ? vp.clientWidth : state.nodeExpanded ? 780 : 340) - 8;
+        if (state.nodeZoom === 'fit') {
+            return Math.min(1, Math.max(0.55, availW / Math.max(1, stageW)));
+        }
+        return state.nodeZoom;
+    }
+
+    function applyNodeZoom() {
+        const vp = $('#node-graph-viewport');
+        const sizer = $('#node-graph-sizer');
+        const stage = $('#node-graph-stage');
+        if (!vp || !sizer || !stage) return;
+        const stageW = Number(stage.dataset.w || 320);
+        const stageH = Number(stage.dataset.h || 240);
+        const z = computeEffectiveNodeZoom(stageW);
+        state.nodeLastZoom = z;
+
+        stage.style.transform = `scale(${z})`;
+        const scaledW = Math.ceil(stageW * z);
+        const scaledH = Math.ceil(stageH * z);
+        const centerX = vp.clientWidth > scaledW ? Math.floor((vp.clientWidth - scaledW) / 2) : 0;
+        sizer.style.width = `${Math.max(vp.clientWidth || 0, scaledW)}px`;
+        sizer.style.height = `${scaledH}px`;
+        stage.style.left = `${centerX}px`;
+
+        const pctText = `${Math.round(z * 100)}%`;
+        if ($('#btn-node-zoom-reset')) $('#btn-node-zoom-reset').textContent = pctText;
+        if ($('#btn-node-modal-zoom-reset')) $('#btn-node-modal-zoom-reset').textContent = pctText;
+    }
+
+    function scrollNodeCardIntoView(stnId) {
+        const vp = $('#node-graph-viewport');
+        const card = $(`#node-graph-nodes .stn-node-card[data-stn-id="${stnId}"]`);
+        if (!vp || !card) return;
+        const z = state.nodeLastZoom || 1;
+        const left = parseFloat(card.style.left) * z + (parseFloat($('#node-graph-stage').style.left) || 0);
+        const top = parseFloat(card.style.top) * z;
+        const w = parseFloat(card.style.width) * z;
+        const h = parseFloat(card.style.height) * z;
+        if (top < vp.scrollTop + 12) vp.scrollTop = Math.max(0, top - 24);
+        else if (top + h > vp.scrollTop + vp.clientHeight - 12) vp.scrollTop = top + h - vp.clientHeight + 24;
+        if (left < vp.scrollLeft + 12) vp.scrollLeft = Math.max(0, left - 20);
+        else if (left + w > vp.scrollLeft + vp.clientWidth - 12) vp.scrollLeft = left + w - vp.clientWidth + 20;
+    }
+
+    function openNodeEdgeMenu(edge, anchorEl) {
+        const menu = $('#node-edge-menu');
+        if (!menu) return;
+        const G = global.VRMG_GRAPH;
+        const list = state.param.stn_list;
+        menu.innerHTML = '';
+
+        const addItem = (icon, text, hint, handler) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'node-menu-item';
+            btn.innerHTML = `<span>${icon}</span><span>${text}</span>${hint ? `<span class="node-menu-hint">${hint}</span>` : ''}`;
+            btn.onclick = ev => {
+                ev.stopPropagation();
+                closeNodeEdgeMenu();
+                handler();
+            };
+            menu.appendChild(btn);
+        };
+
+        if (edge.kind === 'stub') {
+            const lbl = edge.fromId === 'linestart' ? '在此端新增起點站' : '在此端延伸新增車站';
+            addItem('＋', lbl, '', () => {
+                const newId = G.insertStationOnEdge(list, edge.fromId, edge.toId);
+                if (!newId) return;
+                state.selectedStnId = newId;
+                setParam(state.param);
+                requestAnimationFrame(() => scrollNodeCardIntoView(newId));
+            });
+        } else {
+            const caps = G.getEdgeBranchCapabilities(list, edge.fromId, edge.toId);
+            addItem('＋', '在此插入車站', '', () => {
+                const newId = G.insertStationOnEdge(list, edge.fromId, edge.toId);
+                if (!newId) return;
+                state.selectedStnId = newId;
+                setParam(state.param);
+                requestAnimationFrame(() => scrollNodeCardIntoView(newId));
+            });
+
+            if (caps.terminalTargetEnd) {
+                addItem('⑂', '新增末端支線', 'Y型分叉', () => {
+                    const newId = G.addTerminalForkOnEdge(list, caps.mainIdx, caps.terminalTargetEnd);
+                    if (!newId) return;
+                    state.selectedStnId = newId;
+                    setParam(state.param);
+                    requestAnimationFrame(() => scrollNodeCardIntoView(newId));
+                });
+            }
+
+            if (caps.legalSidingTargetIndices.length > 0) {
+                addItem('⤵', '新增中途支線', '選匯合點', () => {
+                    const legalByKey = new Map();
+                    caps.legalSidingTargetIndices.forEach(j => {
+                        const a = caps.main[j];
+                        const b = caps.main[j + 1];
+                        const minE = Math.min(caps.mainIdx, j);
+                        const maxE = Math.max(caps.mainIdx, j);
+                        const skippedNames = caps.main.slice(minE + 1, maxE + 1).map(sid => list[sid]?.localisedName?.zh || sid);
+                        legalByKey.set(`${a}->${b}`, { mainIdx: j, skippedNames });
+                    });
+                    state.sidingPick = {
+                        fromId: edge.fromId,
+                        toId: edge.toId,
+                        originKey: edge.key,
+                        mainIdx: caps.mainIdx,
+                        legalByKey,
+                    };
+                    renderNodeGraphOnly();
+                });
+            }
+        }
+
+        menu.classList.add('open');
+        const rect = anchorEl.getBoundingClientRect();
+        const mw = menu.offsetWidth || 185;
+        const mh = menu.offsetHeight || 110;
+        const x = Math.min(window.innerWidth - mw - 10, Math.max(10, rect.right + 6));
+        const y = Math.min(window.innerHeight - mh - 10, Math.max(10, rect.top - 6));
+        menu.style.left = `${x}px`;
+        menu.style.top = `${y}px`;
+    }
+
+    function commitSidingTargetEdge(edgeKey) {
+        const pick = state.sidingPick;
+        const target = pick?.legalByKey?.get(edgeKey);
+        if (!pick || !target) return;
+        const newId = global.VRMG_GRAPH.addMidSidingBetweenEdges(state.param.stn_list, pick.mainIdx, target.mainIdx);
+        state.sidingPick = null;
+        if (!newId) return;
+        state.selectedStnId = newId;
+        setParam(state.param);
+        showToast(`已新增繞道支線（跳過 ${target.skippedNames.join('、')}）`);
+        requestAnimationFrame(() => scrollNodeCardIntoView(newId));
+    }
+
+    function renderNodeGraphOnly() {
+        const p = state.param;
+        const vp = $('#node-graph-viewport');
+        const stage = $('#node-graph-stage');
+        const svgEl = $('#node-graph-svg');
+        const nodesEl = $('#node-graph-nodes');
+        const banner = $('#node-pick-banner');
+        if (!p || !vp || !stage || !svgEl || !nodesEl) return;
+
+        const prevScrollTop = vp.scrollTop;
+        const prevScrollLeft = vp.scrollLeft;
+
+        const g = computeNodeEditorGraph(p);
+        const lineColor = p.theme?.[2] || '#378abc';
+        const pick = state.sidingPick;
+        if (banner) banner.classList.toggle('active', Boolean(pick));
+
+        const totalCount = Object.keys(g.pos).length;
+        if ($('#node-stn-count')) $('#node-stn-count').textContent = `(${totalCount} 站)`;
+
+        stage.style.width = `${g.stageW}px`;
+        stage.style.height = `${g.stageH}px`;
+        stage.dataset.w = String(g.stageW);
+        stage.dataset.h = String(g.stageH);
+        svgEl.setAttribute('width', g.stageW);
+        svgEl.setAttribute('height', g.stageH);
+        svgEl.setAttribute('viewBox', `0 0 ${g.stageW} ${g.stageH}`);
+        svgEl.innerHTML = '';
+        nodesEl.innerHTML = '';
+
+        const shiftPath = (d, ox, oy) =>
+            d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${+(Number(x) + ox).toFixed(2)},${+(Number(y) + oy).toFixed(2)}`);
+
+        g.edges.forEach(edge => {
+            const shiftedD = shiftPath(edge.d, g.offX, g.offY);
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', shiftedD);
+            path.setAttribute('class', `node-wire${edge.isSiding ? ' siding' : ''}`);
+            path.setAttribute('stroke', lineColor);
+            svgEl.appendChild(path);
+
+            if (pick && edge.key === pick.originKey) {
+                const org = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                org.setAttribute('d', shiftedD);
+                org.setAttribute('class', 'node-wire-origin');
+                svgEl.appendChild(org);
+            } else if (pick && edge.key && pick.legalByKey.has(edge.key)) {
+                const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                hit.setAttribute('d', shiftedD);
+                hit.setAttribute('class', 'node-wire-hit');
+                hit.addEventListener('click', e => {
+                    e.stopPropagation();
+                    commitSidingTargetEdge(edge.key);
+                });
+                svgEl.appendChild(hit);
+            }
+        });
+
+        Object.values(g.pos).forEach(n => {
+            const st = p.stn_list[n.id];
+            if (!st) return;
+            const trCount = st.transfer?.groups?.[0]?.lines?.length || 0;
+            const hasOsi = (st.transfer?.groups?.[1]?.lines?.length || 0) > 0;
+            const isCur = p.current_stn_idx === n.id;
+
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.dataset.stnId = n.id;
+            card.className = 'stn-node-card' + (n.id === state.selectedStnId ? ' active' : '') + (isCur ? ' is-current' : '');
+            card.style.left = `${+(n.x - g.cardW / 2 + g.offX).toFixed(1)}px`;
+            card.style.top = `${+(n.y - g.cardH / 2 + g.offY).toFixed(1)}px`;
+            card.style.width = `${g.cardW}px`;
+            card.style.height = `${g.cardH}px`;
+            card.title = `${st.localisedName.zh} ${st.localisedName.en}${isCur ? '（當前站）' : ''}`;
+
+            const badgesHtml = [
+                trCount > 0 ? `<span class="node-badge">${trCount}線</span>` : '',
+                hasOsi ? `<span class="node-badge">通道</span>` : '',
+                st.special?.intercityTerminal ? `<span class="node-badge nr">NR</span>` : '',
+                isCur ? `<span class="node-cur-dot" title="當前站"></span>` : '',
+            ].join('');
+
+            card.innerHTML = `
+                <div class="node-title-row">
+                    <span class="node-zh">${escapeAttr(st.localisedName.zh)}</span>
+                    ${badgesHtml ? `<span class="node-badges">${badgesHtml}</span>` : ''}
+                </div>
+                <div class="node-en">${escapeAttr(st.localisedName.en)}</div>
+                <div class="node-color-bar" style="background:${escapeAttr(lineColor)};"></div>
+            `;
+            card.onclick = () => {
+                if (state.sidingPick) return;
+                closeNodeEdgeMenu();
+                state.selectedStnId = n.id;
+                renderNodeGraphOnly();
+                renderSingleStationEditor();
+            };
+            nodesEl.appendChild(card);
+        });
+
+        g.edges.forEach(edge => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'node-edge-plus';
+            btn.style.left = `${+(edge.mx + g.offX).toFixed(1)}px`;
+            btn.style.top = `${+(edge.my + g.offY).toFixed(1)}px`;
+            if (edge.key) btn.dataset.edgeKey = edge.key;
+            else btn.dataset.stubKey = `${edge.fromId}->${edge.toId}`;
+
+            if (pick) {
+                if (edge.key === pick.originKey) {
+                    btn.classList.add('is-origin');
+                    btn.textContent = '起';
+                    btn.title = '支線起點線段';
+                    btn.disabled = true;
+                } else if (edge.key && pick.legalByKey.has(edge.key)) {
+                    const target = pick.legalByKey.get(edge.key);
+                    btn.classList.add('is-merge-target');
+                    btn.textContent = '+ 匯合';
+                    btn.title = `匯合至此（繞過 ${target.skippedNames.join('、')}）`;
+                    btn.onclick = ev => {
+                        ev.stopPropagation();
+                        commitSidingTargetEdge(edge.key);
+                    };
+                } else {
+                    btn.style.display = 'none';
+                }
+            } else {
+                btn.textContent = '+';
+                btn.title = edge.kind === 'stub' ? '於此端延伸新增車站' : '於此連線新增車站或支線';
+                btn.setAttribute('aria-label', btn.title);
+                btn.onclick = ev => {
+                    ev.stopPropagation();
+                    openNodeEdgeMenu(edge, btn);
+                };
+            }
+            nodesEl.appendChild(btn);
+        });
+
+        applyNodeZoom();
+        vp.scrollTop = prevScrollTop;
+        vp.scrollLeft = prevScrollLeft;
+    }
+
+    function renderStationListAndEditor() {
+        renderNodeGraphOnly();
         renderSingleStationEditor();
     }
 
@@ -634,8 +1138,22 @@
         const promptToCity = Boolean(st.special?.promptToCity);
         const toCityDirs = Array.isArray(st.special?.toCityDirs) ? st.special.toCityDirs : [];
 
-        const iconOpts = buildIconOptionsHtml();
-        const stnFacOpts = buildIconOptionsHtml();
+        const customFacKeys = Object.keys(state.assets.icons).filter(
+            k => !BUILTIN_FACILITIES.some(f => f.key === k)
+        );
+        const allFacItems = [...BUILTIN_FACILITIES, ...customFacKeys.map(k => ({ key: k, label: k }))];
+        const curFac = st.facility || '';
+        const facGridHtml = allFacItems
+            .map(item => {
+                const active = curFac === item.key;
+                const url = resolveFacilityPreviewUrl(item.key);
+                const iconBox = url
+                    ? `<span class="fac-icon-box"><img src="${escapeAttr(url)}" alt="" /></span>`
+                    : `<span class="fac-icon-box none"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><line x1="4.5" y1="11.5" x2="11.5" y2="4.5"/></svg></span>`;
+                return `<button type="button" class="fac-tile${active ? ' active' : ''}" data-facility="${escapeAttr(item.key)}" role="radio" aria-checked="${active ? 'true' : 'false'}" title="${escapeAttr(item.label)}">${iconBox}<span class="fac-lbl">${escapeAttr(item.label)}</span></button>`;
+            })
+            .join('');
+
         ed.innerHTML = `
             <div class="row-2">
                 <label>中文站名<input type="text" id="ed-stn-zh" value="${escapeAttr(st.localisedName.zh)}" /></label>
@@ -645,11 +1163,12 @@
                 <label>中文副名（可選）<input type="text" id="ed-stn-sec-zh" placeholder="如：（只限賽馬日）" value="${escapeAttr(st.localisedSecondaryName?.zh || '')}" /></label>
                 <label>英文副名（可選）<input type="text" id="ed-stn-sec-en" placeholder="如：(Racing Day Only)" value="${escapeAttr(st.localisedSecondaryName?.en || '')}" /></label>
             </div>
-            <div class="row-2">
-                <label>車站圖示（顯示於站名外側）<select id="ed-stn-facility">${stnFacOpts}</select></label>
-                <div style="display:flex;align-items:flex-end;">
-                    <button type="button" id="btn-set-cur" class="btn-sm ${isCurrent ? 'btn-accent' : ''}" style="width:100%;">${isCurrent ? '已設為當前站' : '設為當前站'}</button>
+            <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;">
+                    <span class="muted">車站圖示（顯示於站名外側）</span>
+                    <button type="button" id="btn-set-cur" class="btn-sm ${isCurrent ? 'btn-accent' : ''}">${isCurrent ? '已設為當前站' : '設為當前站'}</button>
                 </div>
+                <div id="ed-stn-facility-grid" class="fac-grid" role="radiogroup" aria-label="車站圖示">${facGridHtml}</div>
             </div>
             <div class="row-actions">
                 <label class="inline-chk"><input type="checkbox" id="ed-stn-nr" ${st.special?.intercityTerminal ? 'checked' : ''} /> 城際鐵路站 (NR)</label>
@@ -677,7 +1196,6 @@
             <div class="row-actions">
                 <button type="button" id="btn-stn-up" class="btn-sm">↑ 上移</button>
                 <button type="button" id="btn-stn-down" class="btn-sm">↓ 下移</button>
-                <button type="button" id="btn-stn-add-after" class="btn-sm">+ 後面加一站</button>
                 <button type="button" id="btn-stn-del" class="btn-sm btn-danger">刪除車站</button>
             </div>
 
@@ -715,7 +1233,6 @@
             </div>
         `;
 
-        $('#ed-stn-facility').value = st.facility || '';
         const commitStation = () => {
             st.localisedName.zh = $('#ed-stn-zh').value;
             st.localisedName.en = $('#ed-stn-en').value;
@@ -723,7 +1240,6 @@
             const se = $('#ed-stn-sec-en').value.trim();
             if (sz || se) st.localisedSecondaryName = { zh: sz, en: se };
             else delete st.localisedSecondaryName;
-            st.facility = $('#ed-stn-facility').value || '';
             st.special.intercityTerminal = $('#ed-stn-nr').checked;
             if ($('#ed-stn-show-dest').checked) st.special.showInDest = true;
             else delete st.special.showInDest;
@@ -750,8 +1266,14 @@
             }
             setParam(state.param);
         };
-        ['#ed-stn-zh', '#ed-stn-en', '#ed-stn-sec-zh', '#ed-stn-sec-en', '#ed-stn-facility', '#ed-stn-nr', '#ed-stn-show-dest', '#ed-stn-prompt-city'].forEach(sel => {
+        ['#ed-stn-zh', '#ed-stn-en', '#ed-stn-sec-zh', '#ed-stn-sec-en', '#ed-stn-nr', '#ed-stn-show-dest', '#ed-stn-prompt-city'].forEach(sel => {
             $(sel).addEventListener('change', commitStation);
+        });
+        $$('#ed-stn-facility-grid .fac-tile').forEach(tile => {
+            tile.onclick = () => {
+                st.facility = tile.dataset.facility || '';
+                setParam(state.param);
+            };
         });
         if (promptToCity) {
             $$('.ed-city-dir').forEach(cb => {
@@ -786,7 +1308,6 @@
         };
         $('#btn-stn-up').onclick = () => moveLinearStation(id, -1);
         $('#btn-stn-down').onclick = () => moveLinearStation(id, 1);
-        $('#btn-stn-add-after').onclick = () => insertStationAfter(id);
         $('#btn-stn-del').onclick = () => deleteLinearStation(id);
 
         renderTransferLinesEditor('#direct-lines-list', direct, false);
@@ -983,6 +1504,8 @@
         if ($('#sel-preset')) $('#sel-preset').value = key;
         state.selectedStnId = '';
         state.lastUseU = null;
+        state.sidingPick = null;
+        closeNodeEdgeMenu();
         const catEntry = (global.VRMG_PRESETS.PRESET_CATALOG || []).find(c => c.id === key);
         const nextStyle = target.styleSystem || (catEntry?.category === 'hk' ? 'mtr' : state.param.styleSystem);
         setParam({ ...target, styleSystem: nextStyle });
@@ -996,6 +1519,8 @@
         if ($('#sel-preset')) $('#sel-preset').value = '';
         state.selectedStnId = '';
         state.lastUseU = null;
+        state.sidingPick = null;
+        closeNodeEdgeMenu();
         setParam({ ...rnd, styleSystem: state.param.styleSystem || 'mtr' });
         showToast(`已創建新路線：${rnd.line_name[0]}（${rnd.layout.mode === 'u' ? 'U 型' : '直式'} · ${rnd.theme[2]}）`);
     }
@@ -1255,47 +1780,16 @@
         }
     }
 
-    function insertStationAfter(stnId) {
-        const list = state.param.stn_list;
-        const st = list[stnId];
-        if (!st || st.children.length !== 1) {
-            showToast('分叉站後方請透過 JSON 新增', true);
-            return;
-        }
-        const nextId = st.children[0];
-        const newId = 'stn_' + Date.now().toString(36).slice(-5);
-        list[newId] = {
-            localisedName: { zh: '新車站', en: 'New Station' },
-            parents: [stnId],
-            children: [nextId],
-            special: { intercityTerminal: false, noServiceType: null },
-            facility: '',
-            transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
-        };
-        st.children = [newId];
-        list[nextId].parents = list[nextId].parents.map(p => (p === stnId ? newId : p));
-        state.selectedStnId = newId;
-        setParam(state.param);
-    }
-
     function deleteLinearStation(stnId) {
-        const list = state.param.stn_list;
-        const st = list[stnId];
-        if (!st || st.parents.length !== 1 || st.children.length !== 1) {
-            showToast('無法直接刪除此分叉車站', true);
+        const res = global.VRMG_GRAPH.deleteStationSafe(state.param.stn_list, stnId);
+        if (!res.ok) {
+            if (res.reason === 'last') showToast('至少需保留一個車站', true);
+            else if (res.reason === 'junction') showToast('分叉或匯合節點請先移除支線車站', true);
             return;
         }
-        const prevId = st.parents[0];
-        const nextId = st.children[0];
-        if (prevId === 'linestart' && nextId === 'lineend') {
-            showToast('至少需保留一個車站', true);
-            return;
-        }
-        list[prevId].children = list[prevId].children.map(c => (c === stnId ? nextId : c));
-        list[nextId].parents = list[nextId].parents.map(p => (p === stnId ? prevId : p));
-        delete list[stnId];
         if (state.param.current_stn_idx === stnId) state.param.current_stn_idx = '';
-        state.selectedStnId = prevId !== 'linestart' ? prevId : nextId;
+        state.selectedStnId = res.nextSelected;
+        state.sidingPick = null;
         setParam(state.param);
     }
 
@@ -1306,6 +1800,8 @@
     function switchTab(tabName) {
         $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
         $$('.tab-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === tabName));
+        closeNodeEdgeMenu();
+        if (tabName === 'stations') requestAnimationFrame(() => applyNodeZoom());
     }
 
     function updateAssetBadges() {
@@ -1439,6 +1935,94 @@
                 setParam(state.param);
             };
         });
+
+        const bindNodeZoomTools = () => {
+            const stepZoom = mult => {
+                const base = state.nodeLastZoom || 1;
+                state.nodeZoom = Math.min(1.6, Math.max(0.45, Math.round(base * mult * 100) / 100));
+                applyNodeZoom();
+            };
+            ['#btn-node-zoom-in', '#btn-node-modal-zoom-in'].forEach(sel => {
+                if ($(sel)) $(sel).onclick = () => stepZoom(1.18);
+            });
+            ['#btn-node-zoom-out', '#btn-node-modal-zoom-out'].forEach(sel => {
+                if ($(sel)) $(sel).onclick = () => stepZoom(1 / 1.18);
+            });
+            ['#btn-node-zoom-reset', '#btn-node-modal-zoom-reset'].forEach(sel => {
+                if ($(sel)) {
+                    $(sel).onclick = () => {
+                        state.nodeZoom = 1;
+                        applyNodeZoom();
+                    };
+                }
+            });
+            ['#btn-node-zoom-fit', '#btn-node-modal-zoom-fit'].forEach(sel => {
+                if ($(sel)) {
+                    $(sel).onclick = () => {
+                        state.nodeZoom = 'fit';
+                        applyNodeZoom();
+                    };
+                }
+            });
+            if ($('#btn-node-expand')) $('#btn-node-expand').onclick = () => openNodeExpandModal(true);
+            if ($('#node-expand-close')) $('#node-expand-close').onclick = () => openNodeExpandModal(false);
+            if ($('#node-expand-modal')) {
+                $('#node-expand-modal').addEventListener('click', e => {
+                    if (e.target === $('#node-expand-modal')) openNodeExpandModal(false);
+                });
+            }
+            if ($('#btn-cancel-siding-pick')) {
+                $('#btn-cancel-siding-pick').onclick = () => {
+                    state.sidingPick = null;
+                    renderNodeGraphOnly();
+                };
+            }
+
+            const vp = $('#node-graph-viewport');
+            if (vp) {
+                let drag = null;
+                vp.addEventListener('pointerdown', e => {
+                    closeNodeEdgeMenu();
+                    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+                    if (e.target.closest('button, .stn-node-card, .node-wire-hit')) return;
+                    drag = { x: e.clientX, y: e.clientY, sl: vp.scrollLeft, st: vp.scrollTop };
+                    vp.classList.add('dragging');
+                    vp.setPointerCapture(e.pointerId);
+                });
+                vp.addEventListener('pointermove', e => {
+                    if (!drag) return;
+                    vp.scrollLeft = drag.sl - (e.clientX - drag.x);
+                    vp.scrollTop = drag.st - (e.clientY - drag.y);
+                });
+                const endDrag = () => {
+                    drag = null;
+                    vp.classList.remove('dragging');
+                };
+                vp.addEventListener('pointerup', endDrag);
+                vp.addEventListener('pointercancel', endDrag);
+                vp.addEventListener('wheel', e => {
+                    if (!(e.ctrlKey || e.metaKey)) return;
+                    e.preventDefault();
+                    stepZoom(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+                }, { passive: false });
+            }
+
+            document.addEventListener('pointerdown', e => {
+                if (!e.target.closest('#node-edge-menu, .node-edge-plus')) closeNodeEdgeMenu();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key !== 'Escape') return;
+                if ($('#node-edge-menu')?.classList.contains('open')) {
+                    closeNodeEdgeMenu();
+                } else if (state.sidingPick) {
+                    state.sidingPick = null;
+                    renderNodeGraphOnly();
+                } else if (state.nodeExpanded) {
+                    openNodeExpandModal(false);
+                }
+            });
+        };
+        bindNodeZoomTools();
 
         const btnApp = $('#btn-toggle-appendix');
         if (btnApp) {
@@ -1592,6 +2176,8 @@
                 const parsed = JSON.parse($('#json-editor').value);
                 state.selectedStnId = '';
                 state.lastUseU = null;
+                state.sidingPick = null;
+                closeNodeEdgeMenu();
                 setParam(parsed, true);
                 $('#json-error').textContent = '';
                 showToast('成功套用 JSON！');
@@ -1617,6 +2203,8 @@
                 const parsed = JSON.parse(await file.text());
                 state.selectedStnId = '';
                 state.lastUseU = null;
+                state.sidingPick = null;
+                closeNodeEdgeMenu();
                 setParam(parsed);
                 showToast(`已匯入 ${file.name}`);
             } catch (err) {

@@ -689,16 +689,276 @@
         return effective;
     }
 
+    /**
+     * Detect open-jaw fork branches and mid-line siding branches from RMG branch list.
+     */
+    function analyzeBranches(branches, mainDisplayOrder, stnList) {
+        const openJaws = [];
+        const sidings = [];
+        const mainSet = new Set(mainDisplayOrder);
+
+        branches.slice(1).forEach(rawB => {
+            const isLeftOpen = rawB[0] === 'linestart';
+            const isRightOpen = rawB[rawB.length - 1] === 'lineend';
+            const clean = rawB.filter(id => id !== 'linestart' && id !== 'lineend');
+            if (clean.length === 0) return;
+
+            if (isLeftOpen || isRightOpen) {
+                const forkId = isLeftOpen ? clean[clean.length - 1] : clean[0];
+                const branchStations = clean.filter(id => id !== forkId);
+                const forkIdx = mainDisplayOrder.indexOf(forkId);
+                if (forkIdx === -1 || branchStations.length === 0) return;
+
+                const mainSiblingCandidate = isLeftOpen
+                    ? stnList.linestart.children.find(id => mainSet.has(id))
+                    : stnList.lineend.parents.find(id => mainSet.has(id));
+
+                const firstMainSibling = mainDisplayOrder[0];
+                const distToTop = forkIdx;
+                const distToBot = mainDisplayOrder.length - 1 - forkIdx;
+
+                let goUp = distToTop <= distToBot;
+                if (mainSiblingCandidate) {
+                    const sibIdx = mainDisplayOrder.indexOf(mainSiblingCandidate);
+                    if (sibIdx !== -1 && sibIdx !== forkIdx) {
+                        goUp = sibIdx < forkIdx;
+                    }
+                } else {
+                    goUp = firstMainSibling !== forkId ? distToTop < distToBot : true;
+                }
+
+                const mainParallel = goUp ? mainDisplayOrder.slice(0, forkIdx) : mainDisplayOrder.slice(forkIdx + 1);
+                const outwardBranch = isLeftOpen ? branchStations.slice().reverse() : branchStations.slice();
+
+                openJaws.push({ forkId, goUp, mainParallel, branchStations: outwardBranch });
+            } else {
+                const anchorA = clean[0];
+                const anchorB = clean[clean.length - 1];
+                const sidingStations = clean.slice(1, -1);
+                if (sidingStations.length === 0) return;
+                const idxA = mainDisplayOrder.indexOf(anchorA);
+                const idxB = mainDisplayOrder.indexOf(anchorB);
+                if (idxA === -1 || idxB === -1) return;
+                const topAnchor = idxA < idxB ? anchorA : anchorB;
+                const botAnchor = idxA < idxB ? anchorB : anchorA;
+                const orderedSiding = idxA < idxB ? sidingStations.slice() : sidingStations.slice().reverse();
+                sidings.push({ topAnchor, botAnchor, sidingStations: orderedSiding });
+            }
+        });
+
+        return { openJaws, sidings };
+    }
+
+    function createBlankStation(parents, children, zh = '新車站', en = 'New Station') {
+        return {
+            localisedName: { zh, en },
+            parents: parents.slice(),
+            children: children.slice(),
+            special: { intercityTerminal: false, noServiceType: null },
+            facility: '',
+            transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+        };
+    }
+
+    function makeUniqueStationId(stnList) {
+        let num = Object.keys(stnList).filter(k => k !== 'linestart' && k !== 'lineend').length + 1;
+        while (num < 10000) {
+            const cand = 'stn_' + String(num).padStart(2, '0');
+            if (!stnList[cand]) return cand;
+            num++;
+        }
+        let stamp = Date.now().toString(36).slice(-4);
+        while (stnList['stn_' + stamp]) stamp += 'x';
+        return 'stn_' + stamp;
+    }
+
+    function cleanupEmptyBranch(node) {
+        if (!node?.branch) return;
+        if (node.branch.right && (!node.children || node.children.length <= 1)) delete node.branch.right;
+        if (node.branch.left && (!node.parents || node.parents.length <= 1)) delete node.branch.left;
+        if (!node.branch.left && !node.branch.right) delete node.branch;
+    }
+
+    /**
+     * Insert a new station strictly along directed edge fromId -> toId.
+     */
+    function insertStationOnEdge(stnList, fromId, toId) {
+        const fromStn = stnList[fromId];
+        const toStn = stnList[toId];
+        if (!fromStn || !toStn || !fromStn.children.includes(toId)) return null;
+
+        const newId = makeUniqueStationId(stnList);
+        stnList[newId] = createBlankStation([fromId], [toId], '新車站', 'New Station');
+        fromStn.children = fromStn.children.map(c => (c === toId ? newId : c));
+        toStn.parents = toStn.parents.map(p => (p === fromId ? newId : p));
+        if (fromStn.branch?.right?.[1] === toId) fromStn.branch.right[1] = newId;
+        if (toStn.branch?.left?.[1] === fromId) toStn.branch.left[1] = newId;
+        return newId;
+    }
+
+    /**
+     * Safely remove a linear or single-arm branch/siding station without dangling branch metadata.
+     */
+    function deleteStationSafe(stnList, stnId) {
+        const st = stnList[stnId];
+        if (!st || stnId === 'linestart' || stnId === 'lineend') return { ok: false, reason: 'invalid' };
+        if (st.parents.length !== 1 || st.children.length !== 1) return { ok: false, reason: 'junction' };
+
+        const prevId = st.parents[0];
+        const nextId = st.children[0];
+        if (prevId === 'linestart' && nextId === 'lineend') return { ok: false, reason: 'last' };
+
+        const prevStn = stnList[prevId];
+        const nextStn = stnList[nextId];
+        const collapsingSoloForkArm = prevStn.children.length >= 2 && nextStn.parents.length >= 2;
+
+        if (collapsingSoloForkArm) {
+            prevStn.children = prevStn.children.filter(c => c !== stnId);
+            nextStn.parents = nextStn.parents.filter(p => p !== stnId);
+            if (prevStn.branch?.right?.[1] === stnId) delete prevStn.branch.right;
+            if (nextStn.branch?.left?.[1] === stnId) delete nextStn.branch.left;
+            cleanupEmptyBranch(prevStn);
+            cleanupEmptyBranch(nextStn);
+        } else {
+            prevStn.children = prevStn.children.map(c => (c === stnId ? nextId : c));
+            nextStn.parents = nextStn.parents.map(p => (p === stnId ? prevId : p));
+            if (prevStn.branch?.right?.[1] === stnId) prevStn.branch.right[1] = nextId;
+            if (nextStn.branch?.left?.[1] === stnId) nextStn.branch.left[1] = prevId;
+        }
+
+        delete stnList[stnId];
+        const nextSelected = prevId !== 'linestart' ? prevId : nextId !== 'lineend' ? nextId : '';
+        return { ok: true, nextSelected };
+    }
+
+    /**
+     * Describe valid topology mutation actions on directed edge fromId -> toId.
+     */
+    function getEdgeBranchCapabilities(stnList, fromId, toId) {
+        const branches = getBranches(stnList);
+        const main = (branches[0] || []).filter(id => id !== 'linestart' && id !== 'lineend');
+        const { openJaws, sidings } = analyzeBranches(branches, main, stnList);
+        const mainIdx = main.findIndex((id, i) => id === fromId && main[i + 1] === toId);
+        const isMainEdge = mainIdx >= 0;
+
+        let terminalTargetEnd = null;
+        if (isMainEdge) {
+            const distToStart = mainIdx;
+            const distToEnd = main.length - 2 - mainIdx;
+            const wantEnd = distToEnd <= distToStart ? 'end' : 'start';
+            const endFree = stnList.lineend.parents.length === 1 && !openJaws.some(o => !o.goUp);
+            const startFree = stnList.linestart.children.length === 1 && !openJaws.some(o => o.goUp);
+            if (wantEnd === 'end' && endFree && stnList[fromId].children.length === 1) {
+                const blockedBySiding = sidings.some(s => main.indexOf(s.botAnchor) > mainIdx);
+                if (!blockedBySiding) terminalTargetEnd = 'end';
+            } else if (wantEnd === 'start' && startFree && stnList[toId].parents.length === 1) {
+                const blockedBySiding = sidings.some(s => main.indexOf(s.topAnchor) < mainIdx + 1);
+                if (!blockedBySiding) terminalTargetEnd = 'start';
+            }
+        }
+
+        const isInteriorMainEdge = isMainEdge && mainIdx > 0 && mainIdx < main.length - 2;
+        const jawParallelSet = new Set(openJaws.flatMap(oj => oj.mainParallel));
+        const edgeTouchesJawZone = idx => jawParallelSet.has(main[idx]) || jawParallelSet.has(main[idx + 1]);
+        const legalSidingTargetIndices = [];
+        if (isInteriorMainEdge && !edgeTouchesJawZone(mainIdx)) {
+            for (let j = 0; j < main.length - 1; j++) {
+                if (j === mainIdx || edgeTouchesJawZone(j)) continue;
+                const minE = Math.min(mainIdx, j);
+                const maxE = Math.max(mainIdx, j);
+                const forkId = main[minE];
+                const mergeId = main[maxE + 1];
+                if (stnList[forkId].children.length !== 1 || stnList[forkId].branch?.right) continue;
+                if (stnList[mergeId].parents.length !== 1 || stnList[mergeId].branch?.left) continue;
+                let crossesJaw = false;
+                for (let k = minE; k <= maxE; k++) {
+                    if (edgeTouchesJawZone(k)) {
+                        crossesJaw = true;
+                        break;
+                    }
+                }
+                if (crossesJaw) continue;
+                const overlapsSiding = sidings.some(s => {
+                    const st = main.indexOf(s.topAnchor);
+                    const sb = main.indexOf(s.botAnchor);
+                    return !(maxE + 1 <= st || minE >= sb);
+                });
+                if (overlapsSiding) continue;
+                legalSidingTargetIndices.push(j);
+            }
+        }
+
+        return {
+            isMainEdge,
+            mainIdx,
+            main,
+            terminalTargetEnd,
+            legalSidingTargetIndices,
+        };
+    }
+
+    function addTerminalForkOnEdge(stnList, mainFromIdx, targetEnd) {
+        const branches = getBranches(stnList);
+        const main = (branches[0] || []).filter(id => id !== 'linestart' && id !== 'lineend');
+        const newId = makeUniqueStationId(stnList);
+        if (targetEnd === 'end') {
+            const forkId = main[mainFromIdx];
+            if (!forkId || stnList[forkId].children.length !== 1) return null;
+            stnList[newId] = createBlankStation([forkId], ['lineend'], '新支線站', 'New Branch Stn');
+            stnList[forkId].children.push(newId);
+            stnList[forkId].branch = { ...(stnList[forkId].branch || {}), right: ['through', newId] };
+            stnList.lineend.parents.push(newId);
+            stnList.lineend.branch = { ...(stnList.lineend.branch || {}), left: ['through', newId] };
+            return newId;
+        }
+        if (targetEnd === 'start') {
+            const mergeId = main[mainFromIdx + 1];
+            if (!mergeId || stnList[mergeId].parents.length !== 1) return null;
+            stnList[newId] = createBlankStation(['linestart'], [mergeId], '新支線站', 'New Branch Stn');
+            stnList.linestart.children.push(newId);
+            stnList.linestart.branch = { ...(stnList.linestart.branch || {}), right: ['through', newId] };
+            stnList[mergeId].parents.push(newId);
+            stnList[mergeId].branch = { ...(stnList[mergeId].branch || {}), left: ['through', newId] };
+            return newId;
+        }
+        return null;
+    }
+
+    function addMidSidingBetweenEdges(stnList, edgeIdxA, edgeIdxB) {
+        const branches = getBranches(stnList);
+        const main = (branches[0] || []).filter(id => id !== 'linestart' && id !== 'lineend');
+        const minE = Math.min(edgeIdxA, edgeIdxB);
+        const maxE = Math.max(edgeIdxA, edgeIdxB);
+        const forkId = main[minE];
+        const mergeId = main[maxE + 1];
+        if (!forkId || !mergeId || forkId === mergeId) return null;
+        if (stnList[forkId].children.length !== 1 || stnList[mergeId].parents.length !== 1) return null;
+
+        const newId = makeUniqueStationId(stnList);
+        stnList[newId] = createBlankStation([forkId], [mergeId], '新支線站', 'New Siding Stn');
+        stnList[forkId].children.push(newId);
+        stnList[forkId].branch = { ...(stnList[forkId].branch || {}), right: ['through', newId] };
+        stnList[mergeId].parents.push(newId);
+        stnList[mergeId].branch = { ...(stnList[mergeId].branch || {}), left: ['through', newId] };
+        return newId;
+    }
+
     global.VRMG_GRAPH = {
         StationState,
         normalizeParam,
         getBranches,
+        analyzeBranches,
         getRoutes,
         getOrderedStations,
         getStnState,
         getTerminalStations,
         computeDestinations,
         computeEffectiveTransfers,
+        insertStationOnEdge,
+        deleteStationSafe,
+        getEdgeBranchCapabilities,
+        addTerminalForkOnEdge,
+        addMidSidingBetweenEdges,
         cloneDeep,
     };
 })(window);
