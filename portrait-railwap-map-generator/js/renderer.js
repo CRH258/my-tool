@@ -380,12 +380,13 @@
         const g = el('g', { transform: `translate(${cx},${cy})scale(${sc})`, fill: '#ffffff' });
 
         if (type === 'uturn-left' || type === 'uturn-right') {
-            // Compact U-turn arrow: height ~170px (~87% of circle), separated arrowhead with top flush at y=-85
-            const flipX = type === 'uturn-right' ? -1 : 1;
+            // Authentic HK MTR overhead U-turn arch (vertical stems rising up into 180-deg top arch, pointing straight down)
+            // Uniform 24-unit stroke & 45-deg chevron matching Admiralty concourse signage proportions (~114x184 inside arrowBox)
+            const flipX = type === 'uturn-left' ? -1 : 1;
             const inner = el('g', { transform: `scale(${flipX},1)` });
             inner.appendChild(
                 el('path', {
-                    d: 'M 82,-85 V 16 A 68,68 0 0,1 -54,16 V -22 L -100,24 V -23 L -38,-85 L 24,-23 V 24 L -20,-20 V 16 A 34,34 0 0,0 48,16 V -85 Z',
+                    d: 'M -57,78 V -48 A 44,44 0 0,1 31,-48 V 46 L 57,20 V 54 L 19,92 L -19,54 V 20 L 7,46 V -48 A 20,20 0 0,0 -33,-48 V 78 Z',
                 })
             );
             g.appendChild(inner);
@@ -393,12 +394,12 @@
         }
 
         if (type === 'inv-u-left' || type === 'inv-u-right') {
-            // Inverted-U turn arrow: vertical flip of U-turn; bottom tip flush with stem bottom (y=+85)
-            const flipX = type === 'inv-u-right' ? -1 : 1;
+            // Inverted U-turn (vertical flip: bottom cup curving upward to arrow pointing straight up)
+            const flipX = type === 'inv-u-left' ? -1 : 1;
             const inner = el('g', { transform: `scale(${flipX},-1)` });
             inner.appendChild(
                 el('path', {
-                    d: 'M 82,-85 V 16 A 68,68 0 0,1 -54,16 V -22 L -100,24 V -23 L -38,-85 L 24,-23 V 24 L -20,-20 V 16 A 34,34 0 0,0 48,16 V -85 Z',
+                    d: 'M -57,78 V -48 A 44,44 0 0,1 31,-48 V 46 L 57,20 V 54 L 19,92 L -19,54 V 20 L 7,46 V -48 A 20,20 0 0,0 -33,-48 V 78 Z',
                 })
             );
             g.appendChild(inner);
@@ -538,7 +539,7 @@
                 routes,
                 targetCurrentId,
                 param.direction,
-                plat.destScope || 'direction'
+                param.direction === 'none' ? 'all' : 'direction'
             );
             const customDest = (plat.customDest || '').trim();
             let destZh = dest.zh;

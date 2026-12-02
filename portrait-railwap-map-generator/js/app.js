@@ -257,6 +257,17 @@
         }
 
         $('#sel-header-mode').value = p.headerMode;
+        const hdrGrid = $('#hdr-mode-grid');
+        if (hdrGrid) {
+            hdrGrid.style.setProperty('--hm-hdr-bg', p.headerColor || '#123254');
+            hdrGrid.style.setProperty('--hm-line-bg', p.theme?.[2] || '#923011');
+            hdrGrid.style.setProperty('--hm-line-fg', p.theme?.[3] || '#ffffff');
+            hdrGrid.querySelectorAll('.hdr-mode-card').forEach(card => {
+                const on = card.dataset.mode === p.headerMode;
+                card.classList.toggle('active', on);
+                card.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+        }
         $('#chk-topleft-name').checked = p.showTopLeftLineName;
         $('#platform-fields').style.display = p.headerMode === 'platform' ? 'block' : 'none';
 
@@ -267,7 +278,6 @@
         });
         $('#sel-arrow-side').value = plat.arrowSide;
         $('#sel-arrow-type').value = plat.arrowType;
-        $('#sel-dest-scope').value = plat.destScope;
         $('#inp-plat-dest').value = plat.customDest;
 
         updateDialUI(plat.arrowAngle, plat.arrowType);
@@ -284,7 +294,23 @@
         }
 
         const isU = Boolean(state.lastUseU);
-        $('#sel-direction').value = p.direction;
+        const dirSel = $('#sel-direction');
+        if (dirSel) {
+            const routes = global.VRMG_GRAPH.getRoutes(p.stn_list);
+            const formatDirOpt = dirKey => {
+                const dest = global.VRMG_GRAPH.computeDestinations(p.stn_list, routes, '', dirKey, 'direction');
+                const body = (dest?.zh || '').replace(/^往/, '').trim();
+                if (!body || dest?.isTerminal) return dirKey === 'r' ? '正向行駛' : '反向行駛';
+                return `往 ${body} 行駛`;
+            };
+            const optR = dirSel.querySelector('option[value="r"]');
+            const optL = dirSel.querySelector('option[value="l"]');
+            const optNone = dirSel.querySelector('option[value="none"]');
+            if (optR) optR.textContent = formatDirOpt('r');
+            if (optL) optL.textContent = formatDirOpt('l');
+            if (optNone) optNone.textContent = '無（全線亮色 · 顯示全部終點站）';
+            dirSel.value = p.direction;
+        }
         const isKcr = p.styleSystem === 'kcrc';
         const pillSel = $('#sel-current-pill-radius');
         if (pillSel) {
@@ -1486,6 +1512,16 @@
             state.param.headerMode = el.value;
             state.param.showTopLeftLineName = el.value === 'platform';
         });
+        $$('#hdr-mode-grid .hdr-mode-card').forEach(card => {
+            card.onclick = () => {
+                const mode = card.dataset.mode;
+                if (!mode || state.param.headerMode === mode) return;
+                state.param.headerMode = mode;
+                state.param.showTopLeftLineName = mode === 'platform';
+                if ($('#sel-header-mode')) $('#sel-header-mode').value = mode;
+                setParam(state.param);
+            };
+        });
         bind('#chk-topleft-name', el => (state.param.showTopLeftLineName = el.checked));
 
         bind('#inp-plat-nums', el => {
@@ -1502,11 +1538,13 @@
             autoSyncArrowSide(state.param.platform);
         });
         bind('#sel-custom-arrow', el => (state.param.platform.customArrowKey = el.value));
-        bind('#sel-dest-scope', el => (state.param.platform.destScope = el.value));
         bind('#inp-plat-dest', el => (state.param.platform.customDest = el.value));
 
         bind('#sel-current-stn', el => (state.param.current_stn_idx = el.value));
-        bind('#sel-direction', el => (state.param.direction = el.value));
+        bind('#sel-direction', el => {
+            state.param.direction = el.value;
+            state.param.platform.destScope = el.value === 'none' ? 'all' : 'direction';
+        });
         bind('#sel-current-pill-radius', el => (state.param.layout.currentPillRadius = el.value));
         const chkUpEl = $('#chk-upward-active');
         if (chkUpEl) {

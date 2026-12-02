@@ -136,6 +136,53 @@
   .dial-snap-btn.active, .arrow-pattern-btn.active { background: #e4e4e7; border-color: #ffffff; color: #141416; font-weight: 700; }
   .pattern-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
 
+  /* Visual header mode cards */
+  .hdr-mode-grid {
+    display: flex; flex-direction: column; gap: 6px;
+    --hm-hdr-bg: #123254; --hm-line-bg: #923011; --hm-line-fg: #ffffff;
+  }
+  .hdr-mode-card {
+    display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+    width: 100%; padding: 6px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border);
+    text-align: left; transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .hdr-mode-card:hover { border-color: #52525b; background: #18181b; }
+  .hdr-mode-card.active {
+    border-color: #e4e4e7; background: #1e1e23;
+    box-shadow: 0 0 0 1px rgba(228, 228, 231, 0.45);
+  }
+  .hdr-mode-preview {
+    height: 44px; border-radius: 5px; background: var(--hm-hdr-bg);
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .hdr-mini-badge {
+    background: var(--hm-line-bg); color: var(--hm-line-fg);
+    padding: 3px 16px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05;
+  }
+  .hdr-mini-badge.capsule { border-radius: 999px; }
+  .hdr-mini-badge.mtr { border-radius: 4px; padding: 3px 12px; }
+  .hdr-mini-zh { font-size: 11.5px; font-weight: 700; font-family: 'MTRSung', serif; letter-spacing: 0.4px; }
+  .hdr-mini-en { font-size: 7.5px; font-weight: 600; font-family: 'MTRSung', serif; opacity: 0.96; }
+  .hdr-mini-plat {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; color: #ffffff;
+  }
+  .hdr-mini-arrow { width: 18px; height: 14px; flex-shrink: 0; }
+  .hdr-mini-circle {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    background: var(--hm-line-bg); color: var(--hm-line-fg);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'MTRSung', serif; font-size: 14px; font-weight: 700; line-height: 1;
+  }
+  .hdr-mini-dest { display: flex; flex-direction: column; line-height: 1.1; }
+  .hdr-mode-caption {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--muted); padding: 0 2px;
+  }
+  .hdr-mode-card.active .hdr-mode-caption { color: #f4f4f5; font-weight: 600; }
+
   /* Station list & editor */
   .stn-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 175px; overflow-y: auto; padding: 2px; }
   .stn-chip {
@@ -454,13 +501,44 @@
 
           <div class="section-card">
             <div class="section-title">頂欄顯示</div>
-            <label>頂欄模式
-              <select id="sel-header-mode">
-                <option value="title">路線膠囊</option>
-                <option value="mtr">圓角方牌（港鐵 Style）</option>
-                <option value="platform">月台編號 + 箭嘴 + 終點站</option>
-              </select>
-            </label>
+            <select id="sel-header-mode" style="display:none;">
+              <option value="title">路線膠囊</option>
+              <option value="mtr">圓角方牌（港鐵 Style）</option>
+              <option value="platform">月台編號 + 箭嘴 + 終點站</option>
+            </select>
+            <div class="hdr-mode-grid" id="hdr-mode-grid" role="radiogroup" aria-label="頂欄模式">
+              <button type="button" class="hdr-mode-card" data-mode="title" role="radio" aria-checked="false">
+                <div class="hdr-mode-preview">
+                  <div class="hdr-mini-badge capsule">
+                    <span class="hdr-mini-zh">路線膠囊</span>
+                    <span class="hdr-mini-en">Route Capsule</span>
+                  </div>
+                </div>
+                <div class="hdr-mode-caption"><span>路線膠囊</span></div>
+              </button>
+              <button type="button" class="hdr-mode-card" data-mode="mtr" role="radio" aria-checked="false">
+                <div class="hdr-mode-preview">
+                  <div class="hdr-mini-badge mtr">
+                    <span class="hdr-mini-zh">圓角方牌</span>
+                    <span class="hdr-mini-en">Rounded Badge</span>
+                  </div>
+                </div>
+                <div class="hdr-mode-caption"><span>圓角方牌（港鐵 Style）</span></div>
+              </button>
+              <button type="button" class="hdr-mode-card" data-mode="platform" role="radio" aria-checked="false">
+                <div class="hdr-mode-preview">
+                  <div class="hdr-mini-plat">
+                    <svg class="hdr-mini-arrow" viewBox="-80 -60 160 120"><path fill="#ffffff" d="M -20,-60 L -80,0 L -20,60 H 20 L -25,15 H 80 V -15 H -25 L 20,-60 Z"/></svg>
+                    <span class="hdr-mini-circle">1</span>
+                    <div class="hdr-mini-dest">
+                      <span class="hdr-mini-zh">往終點站</span>
+                      <span class="hdr-mini-en">To Terminal</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="hdr-mode-caption"><span>月台編號 + 箭嘴 + 終點站</span></div>
+              </button>
+            </div>
             <label class="inline-chk">
               <input type="checkbox" id="chk-topleft-name" />
               左上角顯示路線名稱
@@ -529,17 +607,9 @@
                 </div>
               </div>
 
-              <div class="row-2">
-                <label>終點站顯示
-                  <select id="sel-dest-scope">
-                    <option value="direction">依行車方向</option>
-                    <option value="all">全部終點站</option>
-                  </select>
-                </label>
-                <label>自訂終點文字
-                  <input type="text" id="inp-plat-dest" placeholder="往某站|to Station" />
-                </label>
-              </div>
+              <label>自訂終點文字
+                <input type="text" id="inp-plat-dest" placeholder="往某站|to Station" />
+              </label>
             </div>
           </div>
 
@@ -780,10 +850,10 @@ window.VRMG_WEB_FONT_MANIFEST = {
 window.VRMG_BUNDLED_FONTS = {};
 </script>
 <script src="js/presets.js?v=2c00b3a249"></script>
-<script src="js/graph.js?v=5d1c8fa839"></script>
+<script src="js/graph.js?v=529e50ba8e"></script>
 <script src="js/layout.js?v=f88e2ddb01"></script>
-<script src="js/renderer.js?v=e9092cf3a8"></script>
+<script src="js/renderer.js?v=53ee24d2ce"></script>
 <script src="js/exporter.js?v=54953f9413"></script>
-<script src="js/app.js?v=aa8d7925e8"></script>
+<script src="js/app.js?v=992450704b"></script>
 </body>
 </html>

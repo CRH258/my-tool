@@ -252,7 +252,7 @@
                             ? 90
                             : 180,
                 customArrowKey: raw.platform?.customArrowKey || '',
-                destScope: raw.platform?.destScope === 'all' ? 'all' : 'direction',
+                destScope: raw.direction === 'none' ? 'all' : 'direction',
                 customDest: String(raw.platform?.customDest ?? ''),
             },
             canvas: {
