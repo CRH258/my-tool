@@ -433,10 +433,10 @@
         const enSpan = rightPill.querySelector('.cur-en');
         if (!textWrap || !zhSpan) return;
 
-        // Chinese height is strictly 80% of status bar height; English is 61.8% (golden ratio) of Chinese
+        // Chinese height is strictly 60% of status bar height; English is 80% of Chinese
         const barH = Math.max(28, bar.getBoundingClientRect().height || bar.clientHeight || 36);
-        const zhPx = barH * 0.8;
-        const enPx = zhPx * 0.618;
+        const zhPx = barH * 0.6;
+        const enPx = zhPx * 0.8;
         zhSpan.style.fontSize = `${zhPx.toFixed(2)}px`;
         if (enSpan) enSpan.style.fontSize = `${enPx.toFixed(2)}px`;
 
