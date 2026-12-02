@@ -380,13 +380,12 @@
         const g = el('g', { transform: `translate(${cx},${cy})scale(${sc})`, fill: '#ffffff' });
 
         if (type === 'uturn-left' || type === 'uturn-right') {
-            // Authentic HK MTR overhead U-turn arch (vertical stems rising up into 180-deg top arch, pointing straight down)
-            // Uniform 24-unit stroke & 45-deg chevron matching Admiralty concourse signage proportions (~114x184 inside arrowBox)
+            // Authentic 1:1 HK MTR overhead U-turn arch (matching Admiralty concourse sign geometry: 170x170, stroke 24)
             const flipX = type === 'uturn-left' ? -1 : 1;
             const inner = el('g', { transform: `scale(${flipX},1)` });
             inner.appendChild(
                 el('path', {
-                    d: 'M -57,78 V -48 A 44,44 0 0,1 31,-48 V 46 L 57,20 V 54 L 19,92 L -19,54 V 20 L 7,46 V -48 A 20,20 0 0,0 -33,-48 V 78 Z',
+                    d: 'M -85,85 V -23 A 62,62 0 0,1 39,-23 V 39 L 85,-7 V 27 L 27,85 L -31,27 V -7 L 15,39 V -23 A 38,38 0 0,0 -61,-23 V 85 Z',
                 })
             );
             g.appendChild(inner);
@@ -399,7 +398,7 @@
             const inner = el('g', { transform: `scale(${flipX},-1)` });
             inner.appendChild(
                 el('path', {
-                    d: 'M -57,78 V -48 A 44,44 0 0,1 31,-48 V 46 L 57,20 V 54 L 19,92 L -19,54 V 20 L 7,46 V -48 A 20,20 0 0,0 -33,-48 V 78 Z',
+                    d: 'M -85,85 V -23 A 62,62 0 0,1 39,-23 V 39 L 85,-7 V 27 L 27,85 L -31,27 V -7 L 15,39 V -23 A 38,38 0 0,0 -61,-23 V 85 Z',
                 })
             );
             g.appendChild(inner);
