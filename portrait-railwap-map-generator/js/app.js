@@ -29,6 +29,7 @@
         eastrail: global.VRMG_PRESETS.PRESET_EAST_RAIL,
         mtrdemo: global.VRMG_PRESETS.PRESET_MTR_DEMO,
         tml_2036: global.VRMG_PRESETS.PRESET_TML_2036,
+        wrl_2021: global.VRMG_PRESETS.PRESET_WEST_RAIL_2021,
         twl_2036: global.VRMG_PRESETS.PRESET_TWL_2036,
         ktl_2036: global.VRMG_PRESETS.PRESET_KTL_2036,
         isl_2036: global.VRMG_PRESETS.PRESET_ISL_2036,

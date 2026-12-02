@@ -123,6 +123,34 @@
         return list;
     }
 
+    function cropLinearPresetStnList(srcStnList, endZh) {
+        const list = {
+            linestart: { parents: [], children: [] },
+            lineend: { parents: [], children: [] },
+        };
+        const orderedIds = [];
+        let cur = srcStnList.linestart?.children?.[0];
+        while (cur && cur !== 'lineend' && srcStnList[cur]) {
+            const clone = JSON.parse(JSON.stringify(srcStnList[cur]));
+            orderedIds.push(cur);
+            list[cur] = clone;
+            if (clone.localisedName?.zh === endZh) break;
+            cur = clone.children?.[0];
+        }
+        if (!orderedIds.length) {
+            list.linestart.children = ['lineend'];
+            list.lineend.parents = ['linestart'];
+            return list;
+        }
+        list.linestart.children = [orderedIds[0]];
+        orderedIds.forEach((id, i) => {
+            list[id].parents = [i === 0 ? 'linestart' : orderedIds[i - 1]];
+            list[id].children = [i === orderedIds.length - 1 ? 'lineend' : orderedIds[i + 1]];
+        });
+        list.lineend.parents = [orderedIds[orderedIds.length - 1]];
+        return list;
+    }
+
     const line = (id, zh, en, color, facility, noTick = false, showInDest = false) => ({
         theme: ['custom', id, color, '#ffffff'],
         name: [zh, en],
@@ -662,6 +690,29 @@
             { zh: '錦上路', en: 'Kam Sheung Road', groups: [{ lines: [line('nol', '北環綫', 'Northern Link', '#a3238f')] }] },
             ...TML_TAIL_STATIONS,
         ]),
+    };
+
+    const PRESET_WEST_RAIL_2021 = {
+        ...PRESET_MTR_DEMO,
+        meta: {
+            ...PRESET_MTR_DEMO.meta,
+            showLegend: false,
+        },
+        line_name: ['西鐵綫', 'West Rail Line'],
+        theme: ['hongkong', 'wrl', '#a3238f', '#ffffff'],
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: {
+            ...PRESET_MTR_DEMO.platform,
+            nums: ['1'],
+            arrowSide: 'left',
+            arrowAngle: 180,
+        },
+        canvas: { ...PRESET_MTR_DEMO.canvas },
+        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: cropLinearPresetStnList(PRESET_MTR_DEMO.stn_list, '紅磡'),
     };
 
     function makeTklPreset(direction, platformCfg, currentId, transfersById, paidAreaById = {}) {
@@ -1609,6 +1660,7 @@
         { id: 'eastrail', category: 'hk', code: 'EAL', zh: '東鐵綫', en: 'East Rail Line', layoutTag: '直式 + 分岔', stnCount: 16, preset: PRESET_EAST_RAIL },
         { id: 'mtrdemo', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', layoutTag: 'U 型', stnCount: 27, preset: PRESET_MTR_DEMO },
         { id: 'tml_2036', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', dirZh: '2036年', dirEn: '2036', layoutTag: 'U 型', stnCount: 30, preset: PRESET_TML_2036 },
+        { id: 'wrl_2021', category: 'hk', code: 'WRL', zh: '西鐵綫', en: 'West Rail Line', dirZh: '2021年', dirEn: '2021', layoutTag: '直式', stnCount: 12, preset: PRESET_WEST_RAIL_2021 },
         { id: 'twl_2036', category: 'hk', code: 'TWL', zh: '荃灣綫', en: 'Tsuen Wan Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 16, preset: PRESET_TWL_2036 },
         { id: 'ktl_2036', category: 'hk', code: 'KTL', zh: '觀塘綫', en: 'Kwun Tong Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 17, preset: PRESET_KTL_2036 },
         { id: 'isl_2036', category: 'hk', code: 'ISL', zh: '港島綫', en: 'Island Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 17, preset: PRESET_ISL_2036 },
@@ -1637,6 +1689,7 @@
         PRESET_EAST_RAIL,
         PRESET_MTR_DEMO,
         PRESET_TML_2036,
+        PRESET_WEST_RAIL_2021,
         PRESET_TWL_2036,
         PRESET_KTL_2036,
         PRESET_ISL_2036,
