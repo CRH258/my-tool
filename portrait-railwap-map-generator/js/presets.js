@@ -29,7 +29,9 @@
         { category: 'hk', id: 'twl', abbr: 'TWL', zh: '荃灣綫', en: 'Tsuen Wan Line', color: '#e2231a', fg: '#ffffff' },
         { category: 'hk', id: 'isl', abbr: 'ISL', zh: '港島綫', en: 'Island Line', color: '#007dc5', fg: '#ffffff' },
         { category: 'hk', id: 'sil', abbr: 'SIL', zh: '南港島綫', en: 'South Island Line', color: '#cbcd00', fg: '#132647' },
+        { category: 'hk', id: 'silw', abbr: 'SIL(W)', zh: '南港島綫（西段）', en: 'South Island Line (West)', color: '#9181c2', fg: '#ffffff' },
         { category: 'hk', id: 'tkl', abbr: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', color: '#7d499d', fg: '#ffffff' },
+        { category: 'hk', id: 'ekl', abbr: 'EKL', zh: '東九龍綫', en: 'East Kowloon Line', color: '#009759', fg: '#ffffff' },
         { category: 'hk', id: 'tcl', abbr: 'TCL', zh: '東涌綫', en: 'Tung Chung Line', color: '#f7943e', fg: '#ffffff' },
         { category: 'hk', id: 'drl', abbr: 'DRL', zh: '迪士尼綫', en: 'Disneyland Resort Line', color: '#f173ac', fg: '#ffffff', facility: 'disney' },
         { category: 'hk', id: 'ael', abbr: 'AEL', zh: '機場快綫', en: 'Airport Express', color: '#00888a', fg: '#ffffff', facility: 'airport' },
@@ -662,12 +664,19 @@
         ]),
     };
 
-    function makeTklPreset(direction, platformCfg, currentId, transfersById) {
-        const tr = id => ({
-            tick_direc: 'r',
-            paid_area: true,
-            groups: [{ lines: transfersById[id] || [] }],
-        });
+    function makeTklPreset(direction, platformCfg, currentId, transfersById, paidAreaById = {}) {
+        const tr = id => {
+            const spec = transfersById[id];
+            const groups =
+                Array.isArray(spec) && spec.length > 0 && spec[0] && 'lines' in spec[0]
+                    ? spec
+                    : [{ lines: spec || [] }];
+            return {
+                tick_direc: 'r',
+                paid_area: paidAreaById[id] !== undefined ? paidAreaById[id] : true,
+                groups,
+            };
+        };
         return {
             version: '1.0',
             meta: {
@@ -765,6 +774,35 @@
             quarrybay: [line('isl', '港島綫往柴灣', 'Island Line towards Chai Wan', '#007dc5')],
             tiukengleng: [line('ktl', '觀塘綫往黃埔', 'Kwun Tong Line towards Whampoa', '#00af41')],
         }
+    );
+
+    const PRESET_TKL_POLAM_2036 = makeTklPreset(
+        'r',
+        { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        '',
+        {
+            yautong: [
+                { lines: [line('ktl', '觀塘綫往黃埔', 'Kwun Tong Line towards Whampoa', '#00af41')] },
+                { name: ['油塘東', 'Yau Tong East'], lines: [line('ekl', '東九龍綫', 'East Kowloon Line', '#009759')] },
+            ],
+        },
+        { yautong: false }
+    );
+
+    const PRESET_TKL_NORTHPOINT_2036 = makeTklPreset(
+        'l',
+        { nums: ['2'], arrowSide: 'right', arrowType: 'angle', arrowAngle: 0, destScope: 'direction', customDest: '' },
+        '',
+        {
+            northpoint: [line('isl', '港島綫往堅尼地城', 'Island Line towards Kennedy Town', '#007dc5')],
+            quarrybay: [line('isl', '港島綫往柴灣', 'Island Line towards Chai Wan', '#007dc5')],
+            yautong: [
+                { lines: [] },
+                { name: ['油塘東', 'Yau Tong East'], lines: [line('ekl', '東九龍綫', 'East Kowloon Line', '#009759')] },
+            ],
+            tiukengleng: [line('ktl', '觀塘綫往黃埔', 'Kwun Tong Line towards Whampoa', '#00af41')],
+        },
+        { yautong: false }
     );
 
     const PRESET_DISNEYLAND = {
@@ -948,6 +986,255 @@
                     },
                 ],
             },
+        ]),
+    };
+
+    const PRESET_TWL_2036 = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['荃灣綫', 'Tsuen Wan Line'],
+        theme: ['hongkong', 'twl', '#e2231a', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '荃灣', en: 'Tsuen Wan' },
+            { zh: '大窩口', en: 'Tai Wo Hau' },
+            { zh: '葵興', en: 'Kwai Hing' },
+            { zh: '葵芳', en: 'Kwai Fong' },
+            { zh: '荔景', en: 'Lai King', groups: [{ lines: [line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e')] }] },
+            { zh: '美孚', en: 'Mei Foo', groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }] },
+            { zh: '荔枝角', en: 'Lai Chi Kok' },
+            { zh: '長沙灣', en: 'Cheung Sha Wan' },
+            { zh: '深水埗', en: 'Sham Shui Po' },
+            { zh: '太子', en: 'Prince Edward', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+            { zh: '旺角', en: 'Mong Kok', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+            { zh: '油麻地', en: 'Yau Ma Tei', groups: [{ lines: [line('ktl', '觀塘綫', 'Kwun Tong Line', '#00af41')] }] },
+            { zh: '佐敦', en: 'Jordan' },
+            {
+                zh: '尖沙咀', en: 'Tsim Sha Tsui', paid_area: false,
+                groups: [{ lines: [] }, { name: ['尖東', 'East Tsim Sha Tsui'], nameAbove: true, lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }],
+            },
+            {
+                zh: '金鐘', en: 'Admiralty',
+                groups: [{
+                    lines: [
+                        line('isl', '港島綫', 'Island Line', '#007dc5'),
+                        line('sil', '南港島綫', 'South Island Line', '#cbcd00'),
+                        line('eal', '東鐵綫', 'East Rail Line', '#5aa1df'),
+                    ],
+                }],
+            },
+            {
+                zh: '中環', en: 'Central', paid_area: true,
+                groups: [
+                    { lines: [line('isl', '港島綫', 'Island Line', '#007dc5')] },
+                    {
+                        name: ['香港', 'Hong Kong'],
+                        lines: [
+                            line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e'),
+                            line('ael', '機場快綫', 'Airport Express', '#00888a'),
+                        ],
+                    },
+                ],
+            },
+        ]),
+    };
+
+    const PRESET_KTL_2036 = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['觀塘綫', 'Kwun Tong Line'],
+        theme: ['hongkong', 'ktl', '#00af41', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '調景嶺', en: 'Tiu Keng Leng', groups: [{ lines: [line('tkl', '將軍澳綫', 'Tseung Kwan O Line', '#7d499d')] }] },
+            {
+                zh: '油塘', en: 'Yau Tong', paid_area: false,
+                groups: [
+                    { lines: [line('tkl', '將軍澳綫', 'Tseung Kwan O Line', '#7d499d')] },
+                    { name: ['油塘東', 'Yau Tong East'], lines: [line('ekl', '東九龍綫', 'East Kowloon Line', '#009759')] },
+                ],
+            },
+            { zh: '藍田', en: 'Lam Tin' },
+            { zh: '觀塘', en: 'Kwun Tong' },
+            { zh: '牛頭角', en: 'Ngau Tau Kok' },
+            { zh: '九龍灣', en: 'Kowloon Bay' },
+            {
+                zh: '彩虹', en: 'Choi Hung', paid_area: false,
+                groups: [
+                    { lines: [] },
+                    { name: ['彩虹東', 'Choi Hung East'], lines: [line('ekl', '東九龍綫', 'East Kowloon Line', '#009759')] },
+                ],
+            },
+            { zh: '鑽石山', en: 'Diamond Hill', groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }] },
+            { zh: '黃大仙', en: 'Wong Tai Sin' },
+            { zh: '樂富', en: 'Lok Fu' },
+            { zh: '九龍塘', en: 'Kowloon Tong', groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }] },
+            { zh: '石硤尾', en: 'Shek Kip Mei' },
+            { zh: '太子', en: 'Prince Edward', groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }] },
+            { zh: '旺角', en: 'Mong Kok', groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }] },
+            { zh: '油麻地', en: 'Yau Ma Tei', groups: [{ lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] }] },
+            { zh: '何文田', en: 'Ho Man Tin', groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }] },
+            { zh: '黃埔', en: 'Whampoa' },
+        ]),
+    };
+
+    const PRESET_ISL_2036 = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['港島綫', 'Island Line'],
+        theme: ['hongkong', 'isl', '#007dc5', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '柴灣', en: 'Chai Wan' },
+            { zh: '杏花邨', en: 'Heng Fa Chuen' },
+            { zh: '筲箕灣', en: 'Shau Kei Wan' },
+            { zh: '西灣河', en: 'Sai Wan Ho' },
+            { zh: '太古', en: 'Tai Koo' },
+            { zh: '鰂魚涌', en: 'Quarry Bay', groups: [{ lines: [line('tkl', '將軍澳綫', 'Tseung Kwan O Line', '#7d499d')] }] },
+            { zh: '北角', en: 'North Point', groups: [{ lines: [line('tkl', '將軍澳綫', 'Tseung Kwan O Line', '#7d499d')] }] },
+            { zh: '炮台山', en: 'Fortress Hill' },
+            { zh: '天后', en: 'Tin Hau' },
+            { zh: '銅鑼灣', en: 'Causeway Bay' },
+            { zh: '灣仔', en: 'Wan Chai' },
+            {
+                zh: '金鐘', en: 'Admiralty',
+                groups: [{
+                    lines: [
+                        line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a'),
+                        line('sil', '南港島綫', 'South Island Line', '#cbcd00'),
+                        line('eal', '東鐵綫', 'East Rail Line', '#5aa1df'),
+                    ],
+                }],
+            },
+            {
+                zh: '中環', en: 'Central', paid_area: true,
+                groups: [
+                    { lines: [line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a')] },
+                    {
+                        name: ['香港', 'Hong Kong'],
+                        lines: [
+                            line('tcl', '東涌綫', 'Tung Chung Line', '#f7943e'),
+                            line('ael', '機場快綫', 'Airport Express', '#00888a'),
+                        ],
+                    },
+                ],
+            },
+            { zh: '上環', en: 'Sheung Wan' },
+            { zh: '西營盤', en: 'Sai Ying Pun' },
+            { zh: '香港大學', en: 'HKU', groups: [{ lines: [line('silw', '南港島綫（西段）', 'South Island Line (West)', '#9181c2')] }] },
+            { zh: '堅尼地城', en: 'Kennedy Town' },
+        ]),
+    };
+
+    const PRESET_SIL_2036 = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['南港島綫', 'South Island Line'],
+        theme: ['hongkong', 'sil', '#cbcd00', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '海怡半島', en: 'South Horizons' },
+            { zh: '利東', en: 'Lei Tung' },
+            { zh: '黃竹坑', en: 'Wong Chuk Hang', groups: [{ lines: [line('silw', '南港島綫（西段）', 'South Island Line (West)', '#9181c2')] }] },
+            { zh: '海洋公園', en: 'Ocean Park' },
+            {
+                zh: '金鐘', en: 'Admiralty',
+                groups: [{
+                    lines: [
+                        line('twl', '荃灣綫', 'Tsuen Wan Line', '#e2231a'),
+                        line('isl', '港島綫', 'Island Line', '#007dc5'),
+                        line('eal', '東鐵綫', 'East Rail Line', '#5aa1df'),
+                    ],
+                }],
+            },
+        ]),
+    };
+
+    const PRESET_SILW = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['南港島綫（西段）', 'South Island Line (West)'],
+        theme: ['hongkong', 'silw', '#9181c2', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'none',
+        current_stn_idx: '',
+        stn_list: buildLinearStnList([
+            { zh: '黃竹坑', en: 'Wong Chuk Hang', groups: [{ lines: [line('sil', '南港島綫', 'South Island Line', '#cbcd00')] }] },
+            { zh: '香港仔', en: 'Aberdeen' },
+            { zh: '田灣', en: 'Tin Wan' },
+            { zh: '華貴', en: 'Wah Kwai' },
+            { zh: '華富', en: 'Wah Fu' },
+            { zh: '數碼港', en: 'Cyberport' },
+            { zh: '瑪麗醫院', en: 'Queen Mary Hospital' },
+            { zh: '香港大學', en: 'HKU', groups: [{ lines: [line('isl', '港島綫', 'Island Line', '#007dc5')] }] },
         ]),
     };
 
@@ -1244,8 +1531,15 @@
         { id: 'eastrail', category: 'hk', code: 'EAL', zh: '東鐵綫', en: 'East Rail Line', layoutTag: '直式 + 分岔', stnCount: 16, preset: PRESET_EAST_RAIL },
         { id: 'mtrdemo', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', layoutTag: 'U 型', stnCount: 27, preset: PRESET_MTR_DEMO },
         { id: 'tml_2036', category: 'hk', code: 'TML', zh: '屯馬綫', en: 'Tuen Ma Line', dirZh: '2036年', dirEn: '2036', layoutTag: 'U 型', stnCount: 30, preset: PRESET_TML_2036 },
+        { id: 'twl_2036', category: 'hk', code: 'TWL', zh: '荃灣綫', en: 'Tsuen Wan Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 16, preset: PRESET_TWL_2036 },
+        { id: 'ktl_2036', category: 'hk', code: 'KTL', zh: '觀塘綫', en: 'Kwun Tong Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 17, preset: PRESET_KTL_2036 },
+        { id: 'isl_2036', category: 'hk', code: 'ISL', zh: '港島綫', en: 'Island Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 17, preset: PRESET_ISL_2036 },
         { id: 'tkl_polam', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往寶琳 / 康城', dirEn: 'to Po Lam / LOHAS Park', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_TKL_POLAM },
         { id: 'tkl_northpoint', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往北角', dirEn: 'to North Point', layoutTag: '直式匯聚', stnCount: 8, preset: PRESET_TKL_NORTHPOINT },
+        { id: 'tkl_polam_2036', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往寶琳 / 康城 · 2036年', dirEn: 'to Po Lam / LOHAS Park, 2036', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_TKL_POLAM_2036 },
+        { id: 'tkl_northpoint_2036', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往北角 · 2036年', dirEn: 'to North Point, 2036', layoutTag: '直式匯聚', stnCount: 8, preset: PRESET_TKL_NORTHPOINT_2036 },
+        { id: 'sil_2036', category: 'hk', code: 'SIL', zh: '南港島綫', en: 'South Island Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 5, preset: PRESET_SIL_2036 },
+        { id: 'silw', category: 'hk', code: 'SIL(W)', zh: '南港島綫（西段）', en: 'South Island Line (West)', layoutTag: '直式', stnCount: 8, preset: PRESET_SILW },
         { id: 'disneyland', category: 'hk', code: 'DRL', zh: '迪士尼綫', en: 'Disneyland Resort Line', layoutTag: '直式', stnCount: 2, preset: PRESET_DISNEYLAND },
         { id: 'tungchung', category: 'hk', code: 'TCL', zh: '東涌綫', en: 'Tung Chung Line', layoutTag: '直式', stnCount: 8, preset: PRESET_TUNG_CHUNG },
         { id: 'ael', category: 'hk', code: 'AEL', zh: '機場快綫', en: 'Airport Express', layoutTag: '直式', stnCount: 5, preset: PRESET_AIRPORT_EXPRESS },
@@ -1264,8 +1558,15 @@
         PRESET_EAST_RAIL,
         PRESET_MTR_DEMO,
         PRESET_TML_2036,
+        PRESET_TWL_2036,
+        PRESET_KTL_2036,
+        PRESET_ISL_2036,
         PRESET_TKL_POLAM,
         PRESET_TKL_NORTHPOINT,
+        PRESET_TKL_POLAM_2036,
+        PRESET_TKL_NORTHPOINT_2036,
+        PRESET_SIL_2036,
+        PRESET_SILW,
         PRESET_DISNEYLAND,
         PRESET_TUNG_CHUNG,
         PRESET_AIRPORT_EXPRESS,
