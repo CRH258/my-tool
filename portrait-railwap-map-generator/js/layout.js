@@ -469,7 +469,7 @@
             orderedMainPar.forEach(id => {
                 jawStationSet.add(id);
                 stations[id].nameSide = 'right';
-                stations[id].tickSide = 'right';
+                stations[id].tickSide = 'left';
             });
 
             // Symmetric terminal alignment: shorter arm always stretches its terminus flush with the longer arm's terminus

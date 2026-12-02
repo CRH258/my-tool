@@ -38,6 +38,7 @@
         tkl_northpoint_2036: global.VRMG_PRESETS.PRESET_TKL_NORTHPOINT_2036,
         sil_2036: global.VRMG_PRESETS.PRESET_SIL_2036,
         silw: global.VRMG_PRESETS.PRESET_SILW,
+        nol_2046: global.VRMG_PRESETS.PRESET_NOL_2046,
         disneyland: global.VRMG_PRESETS.PRESET_DISNEYLAND,
         tungchung: global.VRMG_PRESETS.PRESET_TUNG_CHUNG,
         ael: global.VRMG_PRESETS.PRESET_AIRPORT_EXPRESS,

@@ -1238,6 +1238,84 @@
         ]),
     };
 
+    const PRESET_NOL_2046 = {
+        version: '1.0',
+        meta: {
+            illustrator: '',
+            date: '',
+            legendText: { zh: '城際鐵路站', en: 'Intercity Rail Terminal' },
+            showLegend: false,
+        },
+        line_name: ['北環綫', 'Northern Link'],
+        theme: ['hongkong', 'nol', '#a3238f', '#ffffff'],
+        headerColor: '#123254',
+        bgColor: '#ffffff',
+        zhFont: 'dfplisong',
+        headerMode: 'mtr',
+        showTopLeftLineName: false,
+        platform: { nums: ['1'], arrowSide: 'left', arrowType: 'angle', arrowAngle: 180, destScope: 'direction', customDest: '' },
+        canvas: { width: 1543, height: 3375, count: 1 },
+        layout: { mode: 'straight', uThreshold: 18, archCount: 3, strictArchNoCapsule: true },
+        direction: 'r',
+        current_stn_idx: '',
+        stn_list: {
+            linestart: { parents: [], children: ['kamsheung'], branch: { right: ['nonthrough', ''] } },
+            kamsheung: {
+                localisedName: { zh: '錦上路', en: 'Kam Sheung Road' },
+                parents: ['linestart'], children: ['autau'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('tml', '屯馬綫', 'Tuen Ma Line', '#923011')] }] },
+            },
+            autau: {
+                localisedName: { zh: '凹頭', en: 'Au Tau' },
+                parents: ['kamsheung'], children: ['ngautammei'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            ngautammei: {
+                localisedName: { zh: '牛潭尾', en: 'Ngau Tam Mei' },
+                parents: ['autau'], children: ['santin'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            santin: {
+                localisedName: { zh: '新田', en: 'San Tin' },
+                parents: ['ngautammei'], children: ['kwutung', 'chautau'],
+                branch: { right: ['through', 'chautau'] },
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            kwutung: {
+                localisedName: { zh: '古洞', en: 'Kwu Tung' },
+                parents: ['santin'], children: ['lineend'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [line('eal', '東鐵綫', 'East Rail Line', '#5aa1df')] }] },
+            },
+            chautau: {
+                localisedName: { zh: '洲頭', en: 'Chau Tau' },
+                parents: ['santin'], children: ['theloop'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            theloop: {
+                localisedName: { zh: '河套', en: 'The Loop' },
+                parents: ['chautau'], children: ['huanggang'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            huanggang: {
+                localisedName: { zh: '皇崗口岸', en: 'Huanggang Port' },
+                parents: ['theloop'], children: ['lineend'],
+                special: { intercityTerminal: false },
+                transfer: { tick_direc: 'r', paid_area: true, groups: [{ lines: [] }] },
+            },
+            lineend: {
+                parents: ['kwutung', 'huanggang'], children: [],
+                branch: { left: ['through', 'huanggang'] },
+            },
+        },
+    };
+
     const PRESET_CENTRAL_RAIL = {
         version: '1.0',
         meta: {
@@ -1540,6 +1618,7 @@
         { id: 'tkl_northpoint_2036', category: 'hk', code: 'TKL', zh: '將軍澳綫', en: 'Tseung Kwan O Line', dirZh: '往北角 · 2036年', dirEn: 'to North Point, 2036', layoutTag: '直式匯聚', stnCount: 8, preset: PRESET_TKL_NORTHPOINT_2036 },
         { id: 'sil_2036', category: 'hk', code: 'SIL', zh: '南港島綫', en: 'South Island Line', dirZh: '2036年', dirEn: '2036', layoutTag: '直式', stnCount: 5, preset: PRESET_SIL_2036 },
         { id: 'silw', category: 'hk', code: 'SIL(W)', zh: '南港島綫（西段）', en: 'South Island Line (West)', layoutTag: '直式', stnCount: 8, preset: PRESET_SILW },
+        { id: 'nol_2046', category: 'hk', code: 'NOL', zh: '北環綫', en: 'Northern Link', dirZh: '2046年', dirEn: '2046', layoutTag: 'Y 型分岔', stnCount: 8, preset: PRESET_NOL_2046 },
         { id: 'disneyland', category: 'hk', code: 'DRL', zh: '迪士尼綫', en: 'Disneyland Resort Line', layoutTag: '直式', stnCount: 2, preset: PRESET_DISNEYLAND },
         { id: 'tungchung', category: 'hk', code: 'TCL', zh: '東涌綫', en: 'Tung Chung Line', layoutTag: '直式', stnCount: 8, preset: PRESET_TUNG_CHUNG },
         { id: 'ael', category: 'hk', code: 'AEL', zh: '機場快綫', en: 'Airport Express', layoutTag: '直式', stnCount: 5, preset: PRESET_AIRPORT_EXPRESS },
@@ -1567,6 +1646,7 @@
         PRESET_TKL_NORTHPOINT_2036,
         PRESET_SIL_2036,
         PRESET_SILW,
+        PRESET_NOL_2046,
         PRESET_DISNEYLAND,
         PRESET_TUNG_CHUNG,
         PRESET_AIRPORT_EXPRESS,
