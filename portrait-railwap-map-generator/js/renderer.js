@@ -1910,7 +1910,14 @@
 
         const appendLinePaths = (parentG, filterFn) => {
             layout.segments.forEach(seg => {
-                if (filterFn(seg)) parentG.appendChild(el('path', { d: seg.d }));
+                if (filterFn(seg)) {
+                    parentG.appendChild(
+                        el('path', {
+                            d: seg.d,
+                            ...(seg.butt ? { 'stroke-linecap': 'butt' } : {}),
+                        })
+                    );
+                }
             });
             layout.sidingPaths.forEach(seg => {
                 if (filterFn(seg)) appendSidingPath(parentG, seg);

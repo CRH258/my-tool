@@ -325,9 +325,8 @@
         const topOsiSpan = canTopVertOsi ? VERT_OSI_GAP + stationTotalHeight(Math.max(1, osiCountFn(firstId)), 1, false, m) : 0;
         const botOsiSpan = canBotVertOsi ? VERT_OSI_GAP + stationTotalHeight(Math.max(1, osiCountFn(lastId)), 1, false, m) : 0;
 
-        // Symmetric vertical margins around the white canvas region when footer is empty,
-        // utilizing full white space gracefully especially for shorter branched routes.
-        const topMargin = m.TOP_PAD + (showTopLeftLineName && !hasOpenJaw ? 110 : 0);
+        // Utilize top white-space evenly across all straight lines (top-left route title sits safely left of center stem)
+        const topMargin = m.TOP_PAD;
         const botMargin = hasFooter ? m.FOOTER_H + 100 : m.TOP_PAD;
         const availH = canvasH - m.HEADER_H - topMargin - botMargin;
 
@@ -573,6 +572,40 @@
             forkStn._rightCornerY = rightCornerY;
         });
 
+        // Precompute mid-line siding geometry so active siding stations split bypassed trunk spans cleanly
+        const lineW = (m.LINE_W || 42) * scale;
+        const cutGapH = 16 * scale;
+        const stationOuterEdgeY = (pos, isBottom) => {
+            const rOut = (pos.capsuleLen > 0 ? (m.CAPSULE_R_OUT || m.R_OUT) : m.R_OUT) * scale;
+            const halfCap = (pos.capsuleLen || 0) / 2;
+            return isBottom ? pos.y + halfCap + rOut : pos.y - halfCap - rOut;
+        };
+
+        const sidingPlans = sidings.map(sid => {
+            const topStn = stations[sid.topAnchor];
+            const botStn = stations[sid.botAnchor];
+            const span = botStn.y - topStn.y;
+            return {
+                sid,
+                topStn,
+                botStn,
+                span,
+                midTopY: topStn.y + span * 0.23,
+                midBotY: botStn.y - span * 0.23,
+                topIdx: mainOrdered.indexOf(sid.topAnchor),
+                botIdx: mainOrdered.indexOf(sid.botAnchor),
+                sidingHasCurrent: sid.sidingStations.some(id => stnStates[id] === 0),
+            };
+        });
+
+        const bypassedEdgeMap = new Map();
+        sidingPlans.forEach(plan => {
+            if (!plan.sidingHasCurrent || plan.topIdx < 0 || plan.botIdx <= plan.topIdx) return;
+            for (let i = plan.topIdx; i < plan.botIdx; i++) {
+                bypassedEdgeMap.set(i, plan);
+            }
+        });
+
         // Build main trunk segments using RMG's exact active/passed split rule:
         // Any segment between two stations is passed unless BOTH endpoints are in `lineMainStns` (>= 0),
         // so when `current` is on a siding branch (disjoint from main), the bypassed segment to the next main station is ALSO passed (grey)!
@@ -583,6 +616,33 @@
             const pb = stations[b];
             const bothActive = stnStates[a] >= 0 && stnStates[b] >= 0;
             const isPassed = !bothActive;
+
+            if (bypassedEdgeMap.has(i) && !(forkIds.has(a) && jawStationSet.has(b)) && !(forkIds.has(b) && jawStationSet.has(a))) {
+                const plan = bypassedEdgeMap.get(i);
+                const bendHalf = lineW * (isKcr ? 0.25 : 0.5);
+                const topClear = i === plan.topIdx ? Math.max(plan.midTopY + bendHalf, stationOuterEdgeY(pa, true)) : stationOuterEdgeY(pa, true);
+                const botClear = i === plan.botIdx - 1 ? Math.min(plan.midBotY - bendHalf, stationOuterEdgeY(pb, false)) : stationOuterEdgeY(pb, false);
+                const availH = botClear - topClear;
+                const cutH = Math.min(cutGapH, availH * 0.48);
+                if (availH > 4 * scale && cutH >= 4 * scale) {
+                    const cutMid = (topClear + botClear) / 2;
+                    if (isKcr && i === plan.topIdx) {
+                        const anchorEndY = plan.midTopY + bendHalf;
+                        segments.push({ d: `M ${pa.x},${pa.y} L ${pa.x},${anchorEndY}`, passed: stnStates[a] < 0, butt: true });
+                        segments.push({ d: `M ${pa.x},${anchorEndY} L ${pa.x},${cutMid - cutH / 2}`, passed: isPassed, butt: true });
+                    } else {
+                        segments.push({ d: `M ${pa.x},${pa.y} L ${pa.x},${cutMid - cutH / 2}`, passed: isPassed, butt: true });
+                    }
+                    if (isKcr && i === plan.botIdx - 1) {
+                        const anchorStartY = plan.midBotY - bendHalf;
+                        segments.push({ d: `M ${pb.x},${cutMid + cutH / 2} L ${pb.x},${anchorStartY}`, passed: isPassed, butt: true });
+                        segments.push({ d: `M ${pb.x},${anchorStartY} L ${pb.x},${pb.y}`, passed: stnStates[b] < 0, butt: true });
+                    } else {
+                        segments.push({ d: `M ${pb.x},${cutMid + cutH / 2} L ${pb.x},${pb.y}`, passed: isPassed, butt: true });
+                    }
+                    continue;
+                }
+            }
 
             let d;
             if (forkIds.has(a) && jawStationSet.has(b)) {
@@ -601,15 +661,10 @@
 
         // Build mid-line sidings (e.g. Racecourse): MTR dashed 54px radius vs KCR solid half-width small 24px rounded corners
         const sidingPaths = [];
-        sidings.forEach(sid => {
-            const topStn = stations[sid.topAnchor];
-            const botStn = stations[sid.botAnchor];
+        sidingPlans.forEach(({ sid, topStn, botStn, span, midTopY, midBotY, sidingHasCurrent }) => {
             const xSiding = centerX + 166 * scale;
             const turnR = (isKcr ? 24 : 54) * scale;
             const nS = sid.sidingStations.length;
-            const span = botStn.y - topStn.y;
-            const midTopY = topStn.y + span * 0.23;
-            const midBotY = botStn.y - span * 0.23;
 
             sid.sidingStations.forEach((id, sIdx) => {
                 const frac = nS === 1 ? 0.5 : sIdx / (nS - 1);
@@ -663,7 +718,7 @@
                         `A ${turnR},${turnR} 0 0,1 ${xSiding - turnR},${midBotY}`,
                         `H ${centerX}`,
                     ].join(' ');
-                    sidingPaths.push({ d, passed: passedFlag, dashed: !isKcr, halfWidth: isKcr });
+                    sidingPaths.push({ d, passed: passedFlag, dashed: !isKcr && !sidingHasCurrent, halfWidth: isKcr });
                 } else if (hasTop) {
                     const d = [
                         `M ${xSiding},${firstSidY}`,

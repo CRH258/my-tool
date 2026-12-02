@@ -541,10 +541,23 @@
             elNode.addEventListener('dblclick', e => {
                 e.preventDefault();
                 clearPendingClick();
-                const nextDir = state.param.direction === 'l' ? 'r' : 'l';
+                const curDir = state.param.direction || 'r';
+                const nextDir = curDir === 'r' ? 'l' : curDir === 'l' ? 'none' : 'r';
                 state.param.direction = nextDir;
+                state.param.platform.destScope = nextDir === 'none' ? 'all' : 'direction';
+                if (nextDir === 'none') {
+                    state.param.headerMode = 'platform';
+                    state.param.showTopLeftLineName = true;
+                }
                 setParam(state.param);
-                showToast(nextDir === 'l' ? '已倒轉為反向行駛' : '已切換為正向行駛');
+                if (nextDir === 'none') {
+                    showToast('已切換為全線亮色 · 顯示全部終點站');
+                } else {
+                    const routes = global.VRMG_GRAPH.getRoutes(state.param.stn_list);
+                    const dest = global.VRMG_GRAPH.computeDestinations(state.param.stn_list, routes, '', nextDir, 'direction');
+                    const body = (dest?.zh || '').replace(/^往/, '').trim();
+                    showToast(body ? `已切換為往 ${body} 行駛` : nextDir === 'l' ? '已倒轉為反向行駛' : '已切換為正向行駛');
+                }
             });
         });
     }
