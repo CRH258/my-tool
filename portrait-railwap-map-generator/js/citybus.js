@@ -2027,9 +2027,9 @@
         const BASE_FONT = 34;
         const measureColUnits = (start, end, colW, sTest) => {
             const fz = BASE_FONT * sTest;
-            const trackPitch = (nTracks <= 2 ? 70 : nTracks === 3 ? 52 : 42) * sTest;
-            const endOuterRTest = nTracks === 1 ? 34.0 * sTest : Math.min(34.0 * sTest, trackPitch * 0.46);
-            const trackBlockW = (nTracks - 1) * trackPitch + endOuterRTest * 2 + 22 * sTest;
+            const trackPitch = (nTracks <= 2 ? 56 : nTracks === 3 ? 46 : 38) * sTest;
+            const endOuterRTest = nTracks === 1 ? 25.0 * sTest : Math.min(25.0 * sTest, trackPitch * 0.46);
+            const trackBlockW = (nTracks - 1) * trackPitch + endOuterRTest * 2 + 20 * sTest;
             const hasAnyLandmark = unifiedIds.slice(start, end).some(id => stnList[id]?.bus?.landmarkZh || stnList[id]?.bus?.landmarkEn);
             const landmarkW = hasAnyLandmark ? Math.min(colW * (useTwoCols ? 0.28 : 0.25), 210 * sTest) : 0;
             const textMaxW = Math.max(120 * sTest, colW - trackBlockW - landmarkW - 34 * sTest);
@@ -2056,7 +2056,7 @@
                 if (hasDistrict) preH += fz * 1.48 + 12 * sTest;
                 if (hasMidFare) preH += 82 * sTest;
                 if (hasDirectMins) preH += Math.max(76 * sTest, fz * 2.55);
-                if (isFirstRow && nTracks >= 2) preH += hasTopFare ? 34 * sTest : 64 * sTest;
+                if (isFirstRow && nTracks >= 2) preH += hasTopFare ? 24 * sTest : 52 * sTest;
 
                 const zhStr = (st?.localisedName?.zh || id).replaceAll('\\', '');
                 const enStr = (st?.localisedName?.en || '').replaceAll('\\', ' ');
@@ -2135,9 +2135,9 @@
         const circleOuterR = 17.0 * sLeft;
         const circleStroke = Math.max(4.2, 8.2 * sLeft);
         const circleR = circleOuterR - circleStroke / 2;
-        const pitchSLeft = (nTracks <= 2 ? 70 : nTracks === 3 ? 52 : 42) * sLeft;
-        const endOuterR = nTracks === 1 ? circleOuterR * 2.0 : Math.min(circleOuterR * 2.0, pitchSLeft * 0.46);
-        const endStroke = Math.max(5.8, 11.8 * sLeft);
+        const pitchSLeft = (nTracks <= 2 ? 56 : nTracks === 3 ? 46 : 38) * sLeft;
+        const endOuterR = nTracks === 1 ? 25.0 * sLeft : Math.min(25.0 * sLeft, pitchSLeft * 0.46);
+        const endStroke = Math.max(5.0, 9.8 * sLeft);
         const endR = endOuterR - endStroke / 2;
         const hwSize = 37 * sLeft;
 
