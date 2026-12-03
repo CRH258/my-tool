@@ -241,7 +241,7 @@
                     : String(raw.platform?.num ?? raw.platform_num ?? '1')
                           .split(/[,，/\s]+/)
                           .filter(Boolean),
-                arrowSide: raw.platform?.arrowSide === 'right' ? 'right' : 'left',
+                arrowSide: ['left', 'right', 'none'].includes(raw.platform?.arrowSide) ? raw.platform.arrowSide : 'left',
                 arrowType: raw.platform?.arrowType || (raw.platform?.arrow === 'back' ? 'angle' : raw.platform?.arrow ? 'angle' : 'angle'),
                 arrowAngle:
                     raw.platform?.arrowAngle !== undefined

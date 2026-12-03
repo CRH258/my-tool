@@ -11,6 +11,10 @@
     const state = {
         param: null,
         lastUseU: null,
+        lastDir: null,
+        lastCurStn: null,
+        autoDualPlat: false,
+        prevSinglePlatNums: null,
         selectedStnId: '',
         zoom: 'fit',
         nodeZoom: 'fit',
@@ -193,7 +197,38 @@
     }
 
     function setParam(newParam, skipJsonSync = false, opts = {}) {
+        if (opts.resetSmartPlat) {
+            state.autoDualPlat = false;
+            state.prevSinglePlatNums = null;
+            state.lastDir = null;
+            state.lastCurStn = null;
+        }
+        const prevDir = state.lastDir;
+        const prevStn = state.lastCurStn;
         const norm = global.VRMG_GRAPH.normalizeParam(newParam);
+
+        // Smart dual platform numbering: selecting any station under 全線亮色 auto-sets platforms 1 & 2,
+        // and restores previous single-direction platform(s) if switching back without manual override.
+        if (prevDir !== null && !opts.manualPlatEdit && !opts.resetSmartPlat) {
+            const wasDual = Boolean(prevStn) && prevDir === 'none';
+            const isDual = Boolean(norm.current_stn_idx) && norm.direction === 'none';
+            if (!wasDual && isDual) {
+                const curNums = norm.platform?.nums || ['1'];
+                if (curNums.length !== 2 || curNums[0] !== '1' || curNums[1] !== '2') {
+                    state.prevSinglePlatNums = curNums.slice();
+                    norm.platform.nums = ['1', '2'];
+                    state.autoDualPlat = true;
+                }
+            } else if (wasDual && !isDual && state.autoDualPlat) {
+                norm.platform.nums =
+                    state.prevSinglePlatNums && state.prevSinglePlatNums.length ? state.prevSinglePlatNums.slice() : ['1'];
+                state.autoDualPlat = false;
+                state.prevSinglePlatNums = null;
+            }
+        }
+        state.lastDir = norm.direction;
+        state.lastCurStn = norm.current_stn_idx;
+
         const useU = global.VRMG_LAYOUT.detectUseU(norm);
         if (useU) {
             norm.layout.upwardActive = false;
@@ -242,7 +277,7 @@
 
         const zhFontSel = $('#sel-zh-font');
         if (styleSys === 'kcrc') {
-            zhFontSel.innerHTML = '<option value="mheihk">MHeiHK + Casey KCRC（九鐵專用）</option>';
+            zhFontSel.innerHTML = '<option value="mheihk" data-seg="MHeiHK + Casey KCRC（九鐵專用）">MHeiHK + Casey KCRC（九鐵專用）</option>';
             zhFontSel.value = 'mheihk';
             zhFontSel.disabled = true;
         } else {
@@ -255,10 +290,12 @@
                 : useSourceHan
                   ? '思源宋體 Medium'
                   : '經典宋體（預設）';
-            zhFontSel.innerHTML = `<option value="dfplisong">${defaultLabel}</option><option value="mtrsung">MTR 宋 (MTRSung)</option>`;
+            const shortDefLabel = useSourceHan ? '思源宋體' : '經典宋體';
+            zhFontSel.innerHTML = `<option value="dfplisong" data-seg="${shortDefLabel}">${defaultLabel}</option><option value="mtrsung" data-seg="MTR 宋 (MTRSung)">MTR 宋 (MTRSung)</option>`;
             zhFontSel.disabled = false;
             zhFontSel.value = p.zhFont;
         }
+        syncSegSwitch('sel-zh-font');
 
         $('#sel-header-mode').value = p.headerMode;
         const hdrGrid = $('#hdr-mode-grid');
@@ -281,8 +318,11 @@
             btn.classList.toggle('active', (plat.nums || []).includes(btn.dataset.num));
         });
         $('#sel-arrow-side').value = plat.arrowSide;
+        syncSegSwitch('sel-arrow-side');
         $('#sel-arrow-type').value = plat.arrowType;
         $('#inp-plat-dest').value = plat.customDest;
+        const dialWrap = $('.dial-wrapper');
+        if (dialWrap) dialWrap.style.opacity = plat.arrowSide === 'none' ? '0.45' : '1';
 
         updateDialUI(plat.arrowAngle, plat.arrowType);
 
@@ -310,16 +350,29 @@
             const optR = dirSel.querySelector('option[value="r"]');
             const optL = dirSel.querySelector('option[value="l"]');
             const optNone = dirSel.querySelector('option[value="none"]');
-            if (optR) optR.textContent = formatDirOpt('r');
-            if (optL) optL.textContent = formatDirOpt('l');
-            if (optNone) optNone.textContent = '無（全線亮色 · 顯示全部終點站）';
+            if (optR) {
+                const txt = formatDirOpt('r');
+                optR.textContent = txt;
+                optR.dataset.seg = txt.replace(/\s*行駛$/, '');
+            }
+            if (optL) {
+                const txt = formatDirOpt('l');
+                optL.textContent = txt;
+                optL.dataset.seg = txt.replace(/\s*行駛$/, '');
+            }
+            if (optNone) {
+                optNone.textContent = '無（全線亮色 · 顯示全部終點站）';
+                optNone.dataset.seg = '全線亮色';
+            }
             dirSel.value = p.direction;
+            syncSegSwitch('sel-direction');
         }
         const isKcr = p.styleSystem === 'kcrc';
         const pillSel = $('#sel-current-pill-radius');
         if (pillSel) {
             pillSel.value = p.layout.currentPillRadius || '0';
             pillSel.disabled = isKcr;
+            syncSegSwitch('sel-current-pill-radius');
         }
         const chkUp = $('#chk-upward-active');
         const lblUp = $('#lbl-upward-active');
@@ -344,10 +397,12 @@
         $('#inp-canvas-count').value = p.canvas.count;
 
         $('#sel-layout-mode').value = p.layout.mode;
+        syncSegSwitch('sel-layout-mode');
         $('#inp-u-threshold').value = p.layout.uThreshold;
         $('#inp-arch-count').value = p.layout.archCount;
         $('#chk-strict-arch').checked = p.layout.strictArchNoCapsule;
         $('#sel-icon-side').value = p.layout.iconSideMode;
+        syncSegSwitch('sel-icon-side');
 
         $('#inp-illustrator').value = p.meta.illustrator;
         $('#inp-date').value = p.meta.date;
@@ -1516,7 +1571,7 @@
         closeNodeEdgeMenu();
         const catEntry = (global.VRMG_PRESETS.PRESET_CATALOG || []).find(c => c.id === key);
         const nextStyle = target.styleSystem || (catEntry?.category === 'hk' ? 'mtr' : state.param.styleSystem);
-        setParam({ ...target, styleSystem: nextStyle });
+        setParam({ ...target, styleSystem: nextStyle }, false, { resetSmartPlat: true });
         showToast(`已載入範本：${target.line_name[0]}`);
         return true;
     }
@@ -1529,7 +1584,7 @@
         state.lastUseU = null;
         state.sidingPick = null;
         closeNodeEdgeMenu();
-        setParam({ ...rnd, styleSystem: state.param.styleSystem || 'mtr' });
+        setParam({ ...rnd, styleSystem: state.param.styleSystem || 'mtr' }, false, { resetSmartPlat: true });
         showToast(`已創建新路線：${rnd.line_name[0]}（${rnd.layout.mode === 'u' ? 'U 型' : '直式'} · ${rnd.theme[2]}）`);
     }
 
@@ -1873,8 +1928,146 @@
         }
     }
 
+    function syncSegSwitch(selectId) {
+        const sw = document.querySelector(`.seg-switch[data-for="${selectId}"]`);
+        const sel = document.getElementById(selectId);
+        if (!sw || !sel) return;
+        const opts = Array.from(sel.options || []);
+        const curVal = sel.value;
+        const isSingle = opts.length <= 1;
+        sw.classList.toggle('is-single', isSingle);
+        sw.classList.toggle('is-disabled', Boolean(sel.disabled) && !isSingle);
+
+        sw.innerHTML = '';
+        opts.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const on = opt.value === curVal;
+            btn.className = 'seg-opt' + (on ? ' active' : '');
+            btn.dataset.val = opt.value;
+            btn.setAttribute('role', 'radio');
+            btn.setAttribute('aria-checked', on ? 'true' : 'false');
+            btn.title = opt.textContent || '';
+            btn.textContent = opt.dataset.seg || opt.textContent || '';
+            sw.appendChild(btn);
+        });
+    }
+
+    function attachHorizontalSwipe(container, getItems, onSelectVal) {
+        if (!container) return;
+        let downX = 0;
+        let downY = 0;
+        let startIdx = -1;
+        let swiping = false;
+        let suppressClick = false;
+
+        container.addEventListener('pointerdown', e => {
+            const items = getItems();
+            if (!items || items.length <= 1) return;
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            downX = e.clientX;
+            downY = e.clientY;
+            startIdx = items.findIndex(b => b.classList.contains('active'));
+            swiping = false;
+        });
+
+        container.addEventListener('pointermove', e => {
+            if (startIdx < 0) return;
+            const items = getItems();
+            if (!items || items.length <= 1) return;
+            const dx = e.clientX - downX;
+            const dy = e.clientY - downY;
+            if (!swiping) {
+                if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy)) return;
+                swiping = true;
+                try { container.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+            const rect = container.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(0.9999, (e.clientX - rect.left) / Math.max(1, rect.width)));
+            let targetIdx = Math.floor(ratio * items.length);
+            if (targetIdx === startIdx && Math.abs(dx) >= 18) {
+                targetIdx = dx > 0 ? Math.min(items.length - 1, startIdx + 1) : Math.max(0, startIdx - 1);
+            }
+            const targetVal = items[targetIdx].dataset.val ?? items[targetIdx].dataset.style;
+            items.forEach(b => {
+                const v = b.dataset.val ?? b.dataset.style;
+                const on = v === targetVal;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+        });
+
+        const finishSwipe = e => {
+            if (startIdx < 0) return;
+            const wasSwiping = swiping;
+            const items = getItems();
+            const activeItem = items.find(b => b.classList.contains('active'));
+            const targetVal = activeItem ? (activeItem.dataset.val ?? activeItem.dataset.style) : null;
+            startIdx = -1;
+            swiping = false;
+            if (wasSwiping) {
+                suppressClick = true;
+                setTimeout(() => { suppressClick = false; }, 60);
+                if (targetVal !== null) onSelectVal(targetVal);
+                try { container.releasePointerCapture(e.pointerId); } catch (_) {}
+            }
+        };
+
+        container.addEventListener('pointerup', finishSwipe);
+        container.addEventListener('pointercancel', finishSwipe);
+        container.addEventListener('click', e => {
+            if (suppressClick) return;
+            const item = e.target.closest('button');
+            if (!item || !container.contains(item)) return;
+            const val = item.dataset.val ?? item.dataset.style;
+            if (val !== undefined) onSelectVal(val);
+        });
+    }
+
+    function setupSegSwitches() {
+        $$('.seg-switch[data-for]').forEach(sw => {
+            const selId = sw.dataset.for;
+            attachHorizontalSwipe(
+                sw,
+                () => {
+                    const sel = document.getElementById(selId);
+                    if (!sel || sel.disabled || sel.options.length <= 1) return [];
+                    return Array.from(sw.querySelectorAll('.seg-opt'));
+                },
+                val => {
+                    const sel = document.getElementById(selId);
+                    if (!sel || sel.disabled || sel.options.length <= 1) return;
+                    if (sel.value === val) {
+                        syncSegSwitch(selId);
+                        return;
+                    }
+                    sel.value = val;
+                    sel.dispatchEvent(new Event('change'));
+                }
+            );
+        });
+
+        const styleSw = $('#style-switch');
+        if (styleSw) {
+            attachHorizontalSwipe(
+                styleSw,
+                () => Array.from(styleSw.querySelectorAll('.style-opt')),
+                nextStyle => {
+                    const normalized = nextStyle === 'kcrc' ? 'kcrc' : 'mtr';
+                    if (state.param.styleSystem === normalized) {
+                        syncControlsFromParam();
+                        return;
+                    }
+                    state.param.styleSystem = normalized;
+                    setParam(state.param);
+                    showToast(normalized === 'kcrc' ? '已切換至九廣鐵路 Style' : '已切換至港鐵 Style');
+                }
+            );
+        }
+    }
+
     function autoSyncArrowSide(plat) {
-        if (!plat) return;
+        if (!plat || plat.arrowSide === 'none') return;
         const type = plat.arrowType || 'angle';
         if (type === 'angle') {
             const deg = ((Number(plat.arrowAngle ?? 180) % 360) + 360) % 360;
@@ -1926,6 +2119,7 @@
         });
 
         setupArrowDial();
+        setupSegSwitches();
 
         $$('.dial-snap-btn').forEach(btn => {
             btn.onclick = () => {
@@ -2068,18 +2262,14 @@
                 }
                 nums.sort((a, b) => Number(a) - Number(b));
                 state.param.platform.nums = nums;
-                setParam(state.param);
+                state.autoDualPlat = false;
+                state.prevSinglePlatNums = null;
+                setParam(state.param, false, { manualPlatEdit: true });
             };
         });
 
         $$('#style-switch .style-opt').forEach(btn => {
-            btn.onclick = () => {
-                const nextStyle = btn.dataset.style === 'kcrc' ? 'kcrc' : 'mtr';
-                if (state.param.styleSystem === nextStyle) return;
-                state.param.styleSystem = nextStyle;
-                setParam(state.param);
-                showToast(nextStyle === 'kcrc' ? '已切換至九廣鐵路 Style' : '已切換至港鐵 Style');
-            };
+            btn.title = btn.dataset.style === 'kcrc' ? '九廣鐵路 Style' : '港鐵 Style';
         });
 
         $('#sel-preset').onchange = e => {
@@ -2129,14 +2319,20 @@
         });
         bind('#chk-topleft-name', el => (state.param.showTopLeftLineName = el.checked));
 
-        bind('#inp-plat-nums', el => {
-            const arr = el.value
-                .split(/[,，/\s]+/)
-                .map(s => s.trim())
-                .filter(Boolean)
-                .slice(0, 4);
-            state.param.platform.nums = arr.length ? arr : ['1'];
-        });
+        const inpPlat = $('#inp-plat-nums');
+        if (inpPlat) {
+            inpPlat.addEventListener('change', () => {
+                const arr = inpPlat.value
+                    .split(/[,，/\s]+/)
+                    .map(s => s.trim())
+                    .filter(Boolean)
+                    .slice(0, 4);
+                state.param.platform.nums = arr.length ? arr : ['1'];
+                state.autoDualPlat = false;
+                state.prevSinglePlatNums = null;
+                setParam(state.param, false, { manualPlatEdit: true });
+            });
+        }
         bind('#sel-arrow-side', el => (state.param.platform.arrowSide = el.value));
         bind('#sel-arrow-type', el => {
             state.param.platform.arrowType = el.value;
@@ -2186,7 +2382,7 @@
                 state.lastUseU = null;
                 state.sidingPick = null;
                 closeNodeEdgeMenu();
-                setParam(parsed, true);
+                setParam(parsed, true, { resetSmartPlat: true });
                 $('#json-error').textContent = '';
                 showToast('成功套用 JSON！');
             } catch (err) {
@@ -2213,7 +2409,7 @@
                 state.lastUseU = null;
                 state.sidingPick = null;
                 closeNodeEdgeMenu();
-                setParam(parsed);
+                setParam(parsed, false, { resetSmartPlat: true });
                 showToast(`已匯入 ${file.name}`);
             } catch (err) {
                 showToast('匯入失敗：' + err.message, true);

@@ -532,7 +532,7 @@
 
         if (param.headerMode === 'platform') {
             const plat = param.platform || {};
-            const arrowSide = plat.arrowSide === 'right' ? 'right' : 'left';
+            const arrowSide = ['left', 'right', 'none'].includes(plat.arrowSide) ? plat.arrowSide : 'left';
             const dest = global.VRMG_GRAPH.computeDestinations(
                 param.stn_list,
                 routes,
@@ -610,11 +610,13 @@
                     );
                 }
             } else {
-                // Arrow (left) -> Platform circles -> Destination text (right)
-                const arrowCx = sidePad + arrowBox / 2;
-                contentG.appendChild(createHeaderArrowGraphic(plat, arrowCx, headerH / 2, arrowBox, assets?.arrows, param.styleSystem));
-
-                const circleStartLeft = sidePad + arrowBox + gapArrowCircle;
+                // Arrow (left, unless arrowSide === 'none') -> Platform circles -> Destination text (right)
+                let circleStartLeft = sidePad;
+                if (arrowSide !== 'none') {
+                    const arrowCx = sidePad + arrowBox / 2;
+                    contentG.appendChild(createHeaderArrowGraphic(plat, arrowCx, headerH / 2, arrowBox, assets?.arrows, param.styleSystem));
+                    circleStartLeft = sidePad + arrowBox + gapArrowCircle;
+                }
                 const circlesW = renderPlatformCircles(
                     contentG,
                     plat.nums,
