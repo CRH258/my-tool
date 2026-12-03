@@ -559,13 +559,13 @@
         const sc = r / 50;
         return el('g', { transform: `translate(${cx},${cy})scale(${sc})`, class: 'cb-mtr-icon', ...extraAttrs }, [
             el('circle', { cx: 0, cy: 0, r: 50, fill: '#ac1f2d' }),
-            // Exact MTR monogram: continuous vertical stem (-35..+35) intersecting deep upper U-arc & lower inverted-U arc
+            // Authentic wide MTR monogram: ~60% diameter horizontal span (-30..+30) with wide U-arcs & vertical stem
             el('path', {
                 fill: 'none',
                 stroke: '#ffffff',
                 'stroke-width': 10.6,
                 'stroke-linecap': 'butt',
-                d: 'M 0,-35.5 V 35.5 M -23.5,-34 A 23.5,24.5 0 0 0 23.5,-34 M -23.5,34 A 23.5,24.5 0 0 1 23.5,34',
+                d: 'M 0,-34.5 V 34.5 M -30,-30.5 A 30,20.5 0 0 0 30,-30.5 M -30,30.5 A 30,20.5 0 0 1 30,30.5',
             }),
         ]);
     }
@@ -836,7 +836,7 @@
         // Independent "經" / "via" prefix on left + left-aligned content block on right (hanging indent)
         // Both Zh and En destinations align on the exact same baseline, AND Zh "經" and En "via" align on the exact same top Y!
         const viaZhPrefixW = viaZhFont * 1.18;
-        const viaEnPrefixW = viaEnFont * 1.48;
+        const viaEnPrefixW = viaEnFont * 1.72;
         const viaZhContentMaxW = Math.max(80 * sp, destHalfW - viaZhPrefixW - 14 * sp);
         const viaEnContentMaxW = Math.max(80 * sp, destHalfW - viaEnPrefixW - 14 * sp);
         const viaZhLines = viaZh ? wrapText(viaZh, viaZhFont, viaZhContentMaxW, true, 4) : [];
