@@ -971,7 +971,7 @@
                     fill: '#202020',
                     'font-size': viaEnFont,
                     'text-anchor': 'start',
-                    class: 'cb-en',
+                    class: 'cb-en-bold',
                 })
             );
             viaEnLines.forEach(ln => {
@@ -982,7 +982,7 @@
                         fill: '#202020',
                         'font-size': viaEnFont,
                         'text-anchor': 'start',
-                        class: 'cb-en vrmg-fit-text',
+                        class: 'cb-en-bold vrmg-fit-text',
                         'data-fit-maxw': availW,
                         'data-fit-x': halfLeftX + viaEnPrefixW,
                     })
@@ -1215,7 +1215,7 @@
                         y: rowCy,
                         fill: rowInk,
                         'font-size': 27 * sp * ts,
-                        class: 'cb-en vrmg-fit-text',
+                        class: 'cb-en-bold vrmg-fit-text',
                         'data-fit-maxw': hasAnyHeadway ? Math.max(80, headColX - tx - 14 * sp) : rightW - (tx - rightX) - 10 * sp,
                         'data-fit-x': tx,
                     })
@@ -1252,7 +1252,7 @@
                                 y: rowCy,
                                 fill: '#111111',
                                 'font-size': 27 * sp * ts,
-                                class: 'cb-en',
+                                class: 'cb-en-bold',
                             })
                         );
                     }
