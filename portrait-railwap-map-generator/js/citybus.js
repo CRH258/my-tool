@@ -110,18 +110,19 @@
         return n;
     }
 
-    function approxWidth(str, fontSize, isZh = false) {
+    function approxWidth(str, fontSize, isZh = false, isBold = false) {
         if (!str) return 0;
         let w = 0;
+        const boldMult = isBold && !isZh ? 1.12 : 1;
         for (const ch of str) {
             if (/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch)) {
                 w += fontSize * 1.01;
             } else if (ch === ' ') {
-                w += fontSize * 0.26;
+                w += fontSize * 0.26 * boldMult;
             } else if (/[A-Z0-9]/.test(ch)) {
-                w += fontSize * (isZh ? 0.58 : 0.54);
+                w += fontSize * (isZh ? 0.58 : 0.54 * boldMult);
             } else {
-                w += fontSize * 0.42;
+                w += fontSize * 0.43 * boldMult;
             }
         }
         return w;
@@ -130,10 +131,10 @@
     /**
      * Wrap bilingual string cleanly into <= maxLines lines within maxW px.
      */
-    function wrapText(str, fontSize, maxW, isZh = false, maxLines = 3) {
+    function wrapText(str, fontSize, maxW, isZh = false, maxLines = 3, isBold = false) {
         const clean = String(str || '').replace(/\s+/g, ' ').trim();
         if (!clean) return [];
-        if (approxWidth(clean, fontSize, isZh) <= maxW || maxLines <= 1) return [clean];
+        if (approxWidth(clean, fontSize, isZh, isBold) <= maxW || maxLines <= 1) return [clean];
 
         const lines = [];
         if (isZh) {
@@ -178,7 +179,7 @@
         let cur = '';
         for (const word of words) {
             const cand = cur ? `${cur} ${word}` : word;
-            if (cur && approxWidth(cand, fontSize, false) > maxW && lines.length < maxLines - 1) {
+            if (cur && approxWidth(cand, fontSize, false, isBold) > maxW && lines.length < maxLines - 1) {
                 lines.push(cur);
                 cur = word;
             } else {
@@ -835,12 +836,14 @@
 
         // Independent "經" / "via" prefix on left + left-aligned content block on right (hanging indent)
         // Both Zh and En destinations align on the exact same baseline, AND Zh "經" and En "via" align on the exact same top Y!
+        // Whole via group scales uniformly if needed so every wrapped line keeps identical glyph width proportions.
+        const viaPadX = 16 * sp;
         const viaZhPrefixW = viaZhFont * 1.18;
         const viaEnPrefixW = viaEnFont * 1.72;
-        const viaZhContentMaxW = Math.max(80 * sp, destHalfW - viaZhPrefixW - 14 * sp);
-        const viaEnContentMaxW = Math.max(80 * sp, destHalfW - viaEnPrefixW - 14 * sp);
+        const viaZhContentMaxW = Math.max(80 * sp, rightW / 2 - viaPadX * 2 - viaZhPrefixW);
+        const viaEnContentMaxW = Math.max(80 * sp, rightW / 2 - viaPadX * 2 - viaEnPrefixW);
         const viaZhLines = viaZh ? wrapText(viaZh, viaZhFont, viaZhContentMaxW, true, 4) : [];
-        const viaEnLines = viaEn ? wrapText(viaEn, viaEnFont, viaEnContentMaxW, false, 4) : [];
+        const viaEnLines = viaEn ? wrapText(viaEn, viaEnFont, viaEnContentMaxW, false, 4, true) : [];
 
         const destRowsZhH = destZhLines.length * (destZhFont * 1.15);
         const destRowsEnH = destEnLines.length * (destEnFont * 1.18);
@@ -897,9 +900,8 @@
             ly += destZhFont * 1.15;
         });
         if (viaZhLines.length) {
-            const halfLeftX = rightX + 14 * sp;
-            const halfRightEdge = rightX + rightW / 2 - 10 * sp;
-            const availW = Math.max(70 * sp, halfRightEdge - (halfLeftX + viaZhPrefixW));
+            const halfLeftX = rightX + viaPadX;
+            const halfRightEdge = rightX + rightW / 2 - viaPadX;
             const viaZhG = el('g', {
                 class: 'cb-via-center-group',
                 'data-cb-center-cx': dlCx.toFixed(2),
@@ -925,9 +927,7 @@
                         fill: '#202020',
                         'font-size': viaZhFont,
                         'text-anchor': 'start',
-                        class: 'cb-zh vrmg-fit-text',
-                        'data-fit-maxw': availW,
-                        'data-fit-x': halfLeftX + viaZhPrefixW,
+                        class: 'cb-zh',
                     })
                 );
                 vy += viaZhFont * 1.24;
@@ -954,9 +954,8 @@
             ry2 += destEnFont * 1.18;
         });
         if (viaEnLines.length) {
-            const halfLeftX = rightX + rightW / 2 + 14 * sp;
-            const halfRightEdge = rightX + rightW - 10 * sp;
-            const availW = Math.max(70 * sp, halfRightEdge - (halfLeftX + viaEnPrefixW));
+            const halfLeftX = rightX + rightW / 2 + viaPadX;
+            const halfRightEdge = rightX + rightW - viaPadX;
             const viaEnG = el('g', {
                 class: 'cb-via-center-group',
                 'data-cb-center-cx': drCx.toFixed(2),
@@ -982,9 +981,7 @@
                         fill: '#202020',
                         'font-size': viaEnFont,
                         'text-anchor': 'start',
-                        class: 'cb-en-bold vrmg-fit-text',
-                        'data-fit-maxw': availW,
-                        'data-fit-x': halfLeftX + viaEnPrefixW,
+                        class: 'cb-en-bold',
                     })
                 );
                 vy += viaEnFont * 1.22;
@@ -1085,7 +1082,7 @@
             66 * sp +
             ttGroups.length * 36 * sp +
             totalTtGroupNotes * 58 * sp +
-            totalTtRows * 46 * sp +
+            totalTtRows * 48 * sp +
             (remarksZh || remarksEn ? 148 * sp : 0) +
             44 * sp;
         const ts = estTtNaturalH > maxTtH ? Math.max(0.62, maxTtH / estTtNaturalH) : 1.0;
@@ -1197,7 +1194,7 @@
             ry += subH + 6 * sp * ts;
 
             (grp.rows || []).forEach(row => {
-                const rowH = row.noService ? 46 * sp * ts : 39 * sp * ts;
+                const rowH = row.noService ? 48 * sp * ts : 43 * sp * ts;
                 const rowCy = ry + rowH / 2;
                 let tx = rightX + 8 * sp;
                 const vToken = String(row.variant || '').trim();
@@ -1208,13 +1205,15 @@
                     );
                     tx += br * 2 + 8 * sp * ts;
                 }
-                const rowInk = row.noService ? '#c4122e' : '#111111';
+                const ttNormalInk = tone === 'blue' ? palette.primary : '#111111';
+                const rowInk = row.noService ? '#c4122e' : ttNormalInk;
+                const ttNumFz = 32.4 * sp * ts;
                 rightG.appendChild(
                     textNode(row.time || '', {
                         x: tx,
                         y: rowCy,
                         fill: rowInk,
-                        'font-size': 27 * sp * ts,
+                        'font-size': ttNumFz,
                         class: 'cb-en-bold vrmg-fit-text',
                         'data-fit-maxw': hasAnyHeadway ? Math.max(80, headColX - tx - 14 * sp) : rightW - (tx - rightX) - 10 * sp,
                         'data-fit-x': tx,
@@ -1250,8 +1249,8 @@
                             textNode(hwStr, {
                                 x: headColX,
                                 y: rowCy,
-                                fill: '#111111',
-                                'font-size': 27 * sp * ts,
+                                fill: ttNormalInk,
+                                'font-size': ttNumFz,
                                 class: 'cb-en-bold',
                             })
                         );
@@ -2477,12 +2476,23 @@
                 const targetCx = Number(gEl.getAttribute('data-cb-center-cx') || 0);
                 const minX = Number(gEl.getAttribute('data-cb-center-minx') || 0);
                 const maxX = Number(gEl.getAttribute('data-cb-center-maxx') || 9999);
+                const maxW = Math.max(40, maxX - minX);
                 const bb = gEl.getBBox();
                 if (bb.width > 0) {
-                    const desiredLeft = Math.max(minX, Math.min(maxX - bb.width, targetCx - bb.width / 2));
-                    const dx = desiredLeft - bb.x;
-                    if (Math.abs(dx) > 0.5) {
-                        gEl.setAttribute('transform', `translate(${dx.toFixed(2)},0)`);
+                    // Uniform horizontal scale across the entire via group (every line keeps exact same glyph width!)
+                    const sx = bb.width > maxW ? maxW / bb.width : 1;
+                    const scaledW = bb.width * sx;
+                    const desiredLeft = Math.max(minX, Math.min(maxX - scaledW, targetCx - scaledW / 2));
+                    if (sx < 0.999) {
+                        gEl.setAttribute(
+                            'transform',
+                            `translate(${desiredLeft.toFixed(2)},0)scale(${sx.toFixed(4)},1)translate(${(-bb.x).toFixed(2)},0)`
+                        );
+                    } else {
+                        const dx = desiredLeft - bb.x;
+                        if (Math.abs(dx) > 0.5) {
+                            gEl.setAttribute('transform', `translate(${dx.toFixed(2)},0)`);
+                        }
                     }
                 }
             } catch (_) {}
