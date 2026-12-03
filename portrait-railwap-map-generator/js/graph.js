@@ -250,6 +250,10 @@
                     : 'Effective from 12 October 2026 until further notice',
             website: b.website !== undefined ? String(b.website) : 'crystoria.24x7.hk',
             hotline: b.hotline !== undefined ? String(b.hotline) : '0258 0258',
+            showBbi: b.showBbi !== undefined ? Boolean(b.showBbi) : true,
+            bbiUrl: b.bbiUrl !== undefined ? String(b.bbiUrl) : 'https://crystoria.24x7.hk',
+            logoMode: ['citybus', 'custom', 'none'].includes(b.logoMode) ? b.logoMode : 'citybus',
+            customLogoDataUrl: String(b.customLogoDataUrl || ''),
             variants,
         };
     }

@@ -662,6 +662,404 @@
         ]);
     }
 
+    /** Official 2023 Citybus (Hong Kong) stacked corporate logo at bottom-left of right info panel. */
+    function createCitybusLogoSvg(x, y, targetH) {
+        const vw = 204;
+        const vh = 76;
+        const sc = targetH / vh;
+        // Exact official vector paths from Citybus_HK_new_logo.svg, stacked cleanly like A4 乳豬紙
+        const RED_DISC_D =
+            'm164.117 50.883-2.941 8.98-.023.056c-.223.66-1.017.94-1.599.559l-32.99-21.718c-.704-.47-.626-1.51.135-1.856l45.067-20.733 2.158-.996c.84-.38 1.745.414 1.454 1.298l-2.628 8.03h20.733C188.541 10.265 175.032.032 159.118 0c-19.883-.045-36.278 16.07-36.557 35.954-.28 20.375 16.148 36.993 36.468 36.993 15.03 0 27.924-9.092 33.515-22.064zm0 0';
+        const CITYBUS_EN_D =
+            'M384.12 55.502c8.354 0 12.581-3.344 13.543-8.052 1.253-6.028-1.375-9.07-8.477-10.434l-2.918-.48c-3.814-.784-5.491-2.025-4.954-4.776.48-2.382 2.93-3.88 6.866-3.88 3.813 0 6.016 1.073 6.016 4.417 0 .783.358 1.252 1.141 1.252h3.4c.715 0 1.185-.414 1.252-1.13.235-5.78-3.344-9.192-11.272-9.192-7.225 0-12.056 2.863-13.13 7.94-1.252 5.849 1.857 9.07 7.997 10.2l2.74.469c4.719.839 6.027 2.214 5.367 5.133-.47 2.326-2.56 3.813-7.034 3.813-4.596 0-6.743-1.241-6.922-4.652 0-.771-.358-1.185-1.13-1.185h-3.634c-.716 0-1.197.414-1.197 1.13-.234 6.564 3.937 9.427 12.346 9.427m-13.654-31.559h-3.579c-.715 0-1.196.358-1.32 1.074l-3.399 16.293c-.056 0-.056.168-.235.649-1.431 5.726-5.725 8.23-9.718 8.23-3.701 0-5.725-1.968-4.596-7.335l3.635-17.591c.179-.783-.18-1.32-1.007-1.32h-3.578c-.716 0-1.197.425-1.32 1.074l-3.813 17.602c-1.913 8.767 1.845 12.815 8.465 12.815 4.294 0 7.873-2.024 10.445-4.887l-.66 2.863c-.179.783.235 1.309 1.074 1.309h3.276c.716 0 1.197-.414 1.32-1.074l6.017-28.382c.178-.783-.18-1.32-1.007-1.32m-44.083-.716c-3.758 0-6.979 1.432-9.484 3.702l2.807-13.364c.18-.771-.179-1.308-1.017-1.308h-3.579c-.716 0-1.185.414-1.308 1.073l-8.533 40.08c-.179.783.179 1.309 1.018 1.309h3.343c.716 0 1.186-.358 1.309-1.074l.715-3.455c1.734 3.4 4.955 5.244 9.428 5.244 8.644 0 14.728-6.25 16.64-15.141 2.147-10.378-2.572-17.066-11.34-17.066m5.257 16.462c-1.376 6.564-5.435 10.735-10.86 10.735-5.848 0-8.71-3.992-7.033-11.451 1.487-6.911 5.423-10.613 11.15-10.613 5.49 0 8.286 3.758 6.743 11.329m-24.816-15.746h-3.88c-.649 0-1.185.246-1.432.839-3.22 8.107-7.034 15.868-9.952 20.398-1.018-6.979-2.573-15.153-4.004-20.096-.235-.783-.537-1.141-1.252-1.141h-3.937c-.771 0-1.431.48-1.13 1.253 3.042 8.41 5.067 18.496 5.85 26.011-.303.593-.962 1.61-1.5 2.27-1.967 2.315-3.097 3.154-6.083 3.154h-1.9c-.717 0-1.197.425-1.32 1.074l-.537 2.572c-.18.827.246 1.308 1.017 1.308.66.056 1.376.056 2.45.056 6.553 0 8.521-2.438 12.636-7.929 6.207-8.298 11.989-19.447 15.813-28.338.414-.95.112-1.431-.839-1.431m-37.217 22.433 3.702-17.535h3.511c.604 0 1.141-.235 1.432-.783l1.554-2.672c.481-.84.18-1.432-.771-1.432h-4.653l1.544-7.515c.179-.783-.18-1.32-1.007-1.32h-3.578c-.716 0-1.197.358-1.32 1.074l-1.61 7.761h-3.87c-.715 0-1.196.414-1.32 1.074l-.536 2.505c-.179.771.246 1.308 1.074 1.308h3.578l-3.69 17.468c-1.197 5.67 1.487 8.589 6.855 8.589.48 0 1.018-.056 1.308-.112.537-.123.84-.246 1.253-.716l2.214-2.628c.649-.839.358-1.487-.66-1.487h-2.27c-2.438 0-3.276-1.141-2.74-3.579m-14.314-32.095-.839 4.003c-.179.772.246 1.309 1.074 1.309h3.701c.716 0 1.197-.414 1.309-1.074l.839-3.992c.178-.772-.235-1.32-1.074-1.32H256.6c-.715 0-1.185.358-1.308 1.074m-2.203 10.736-6.028 28.393c-.179.783.18 1.309 1.018 1.309h3.579c.715 0 1.185-.414 1.308-1.074l6.028-28.382c.178-.772-.18-1.32-1.018-1.32h-3.579c-.715 0-1.196.425-1.308 1.074M221.53 55.68c9.182 0 17.535-4.954 21.237-15.03.358-.95-.056-1.61-.895-1.61h-4.003c-.649 0-1.13.302-1.364.95-2.684 6.867-8.466 10.02-14.382 10.02-8.163 0-12.1-6.139-9.718-17.411 2.035-9.484 8.645-15.634 16.708-15.634 5.177 0 9.114 2.337 9.952 8.23.124.716.537 1.141 1.253 1.141h4.115c.783 0 1.197-.425 1.141-1.252-.716-9.483-7.582-13.778-15.936-13.778-11.451 0-21.225 8.466-23.786 20.689-3.22 15.276 3.511 23.685 15.678 23.685';
+        const CITYBUS_ZH_D =
+            'M71.857 19.727h13.912l-2.886 15.019H68.972Zm19.011 0h13.968l-2.886 15.019H87.983ZM68.032 39.409h37.083c.66 0 1.107-.335 1.22-.995l4.327-22.176c.157-.727-.224-1.219-.995-1.219h-41.03c-.66 0-1.052.335-1.164.995L61.882 44.62c-2.718 13.968 1.32 16.082 11.91 16.406l14.135.056c10.199 0 14.47-2.159 17.244-6.207 1.33-1.89 2.326-4.16 3.433-6.877.28-.604-.055-1.107-.604-1.443l-2.885-1.655c-.66-.392-1.163-.168-1.442.548-1.163 3.053-2.159 5.267-3.49 6.877-2.437 2.942-5.938 3.88-13.475 3.88l-12.413-.055c-7.426-.223-9.092-1.666-7.705-9.092ZM57.051 20.398h-9.92l1.555-7.873c.167-.716-.224-1.219-.996-1.219h-2.56c-.66 0-1.052.336-1.164.995l-1.599 8.097H25.46c-.671 0-1.108.324-1.22.995L20.584 40.08c-1.454 7.482-4.16 13.185-8.376 17.792-.504.492-.448 1.052.056 1.555l1.822 1.71c.504.504 1.119.504 1.555-.111 4.943-5.983 8.208-12.917 9.65-20.398l.884-4.596h4.552c-.615 3.992-1.331 8.03-2.226 11.138-.324 1.22-.827 1.61-1.934 1.61-.615 0-1.61 0-2.55-.111-.783-.056-1.22.335-1.163 1.05l.112 2.55c.056.727.38 1.108 1.107 1.164.771.055 1.666.111 2.382.111 3.545 0 5.826-1.766 6.71-5.435.939-4.16 1.934-9.26 2.94-15.186.101-.772-.223-1.219-1.006-1.219h-8.096l1.342-6.933h13.129c-1.88 10.87-2.662 18.798-2.326 23.618-3.322 3.545-6.822 6.542-10.691 9.036-.615.391-.671.94-.28 1.554l1.32 1.935c.391.615 1.006.727 1.554.28 3.333-2.494 6.43-5.1 8.924-7.65.895 4.272 2.773 8.041 6.318 8.041 2.226 0 3.724-1.219 4.887-2.606 1.443-1.722 2.875-5.658 3.49-7.816.167-.671 0-1.108-.615-1.443l-2.047-1.107c-.66-.336-1.163-.112-1.387.716-.883 2.997-1.498 5.323-2.773 6.43-.548.503-1.33.503-1.99-.436-.728-1.107-1.387-3.165-1.667-6.106 4.663-5.48 8.756-12.581 11.81-18.9.335-.66.223-1.442-.504-1.442h-2.382c-.771 0-1.219.056-1.554.839-1.99 4.596-4.932 9.807-7.918 13.8 0-4.328 1.275-12.201 2.606-18.743h8.532c.56 0 .996-.269 1.331-.716l1.666-2.326c.493-.727.168-1.33-.726-1.33m-6.766-4.497c1.33 1.22 2.606 2.327 3.612 3.5.492.549 1.051.605 1.554.113l1.823-1.834c.504-.504.548-.996.112-1.555-1.163-1.275-2.55-2.494-4.216-3.657-.548-.391-1.107-.28-1.554.224l-1.443 1.655c-.436.56-.436 1.118.112 1.554M16.367 47.673l.827-2.605c.28-.895-.28-1.387-1.107-1.063l-4.44 1.61 3.277-16.74h3.545c.56 0 .995-.28 1.331-.716l1.61-2.281c.492-.716.168-1.331-.727-1.331h-4.931l2.326-11.798c.167-.727-.213-1.22-.996-1.22h-2.55c-.659 0-1.106.325-1.218.996l-2.326 12.022H6.224c-.671 0-1.119.335-1.22 1.006l-.39 2.103c-.112.727.223 1.219.995 1.219h4.551L6.604 47.338.901 49.172c-.615.212-.95.604-.895 1.264l.168 2.337c.056.827.559 1.107 1.275.827l13.911-4.82c.56-.167.839-.503 1.007-1.107';
+
+        return el(
+            'g',
+            {
+                id: 'cb-operator-logo',
+                class: 'cb-operator-logo',
+                transform: `translate(${x.toFixed(2)},${y.toFixed(2)})scale(${sc.toFixed(4)})`,
+            },
+            [
+                el('circle', { cx: 36.47, cy: 37.97, r: 35.5, fill: '#ffffff' }),
+                el('path', { fill: '#e80028', transform: 'translate(-122.56,1.5)', d: RED_DISC_D }),
+                el('path', { fill: '#0054b8', transform: 'translate(82,2)scale(0.60)translate(-203,-11.3)', d: CITYBUS_EN_D }),
+                el('path', { fill: '#0054b8', transform: 'translate(82,36)scale(0.71)translate(0,-11.3)', d: CITYBUS_ZH_D }),
+            ]
+        );
+    }
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // Pure ISO/IEC 18004 QR Code Matrix Generator (Byte Mode, ECC Level M, V1–V7)
+    // ───────────────────────────────────────────────────────────────────────────
+
+    const QR_M_SPECS = [
+        null,
+        { ver: 1, total: 26, ecPerBlock: 10, blocks: 1, dataPerBlock: 16, maxBytes: 14, align: [] },
+        { ver: 2, total: 44, ecPerBlock: 16, blocks: 1, dataPerBlock: 28, maxBytes: 26, align: [6, 18] },
+        { ver: 3, total: 70, ecPerBlock: 26, blocks: 1, dataPerBlock: 44, maxBytes: 42, align: [6, 22] },
+        { ver: 4, total: 100, ecPerBlock: 18, blocks: 2, dataPerBlock: 32, maxBytes: 62, align: [6, 26] },
+        { ver: 5, total: 134, ecPerBlock: 24, blocks: 2, dataPerBlock: 43, maxBytes: 84, align: [6, 30] },
+        { ver: 6, total: 172, ecPerBlock: 16, blocks: 4, dataPerBlock: 27, maxBytes: 106, align: [6, 34] },
+        { ver: 7, total: 196, ecPerBlock: 18, blocks: 4, dataPerBlock: 31, maxBytes: 122, align: [6, 22, 38] },
+    ];
+
+    const QR_GF_EXP = new Uint8Array(512);
+    const QR_GF_LOG = new Uint8Array(256);
+    (() => {
+        let v = 1;
+        for (let i = 0; i < 255; i++) {
+            QR_GF_EXP[i] = v;
+            QR_GF_LOG[v] = i;
+            v <<= 1;
+            if (v & 0x100) v ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+    })();
+
+    function qrGfMul(a, b) {
+        return a === 0 || b === 0 ? 0 : QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+    }
+
+    function qrComputeEc(dataBytes, ecLen) {
+        let gen = [1];
+        for (let i = 0; i < ecLen; i++) {
+            const next = new Array(gen.length + 1).fill(0);
+            const root = QR_GF_EXP[i];
+            for (let j = 0; j < gen.length; j++) {
+                next[j] ^= gen[j];
+                next[j + 1] ^= qrGfMul(gen[j], root);
+            }
+            gen = next;
+        }
+        const rem = new Uint8Array(ecLen);
+        for (let i = 0; i < dataBytes.length; i++) {
+            const factor = dataBytes[i] ^ rem[0];
+            rem.copyWithin(0, 1);
+            rem[ecLen - 1] = 0;
+            if (factor !== 0) {
+                for (let j = 0; j < ecLen; j++) {
+                    rem[j] ^= qrGfMul(gen[j + 1], factor);
+                }
+            }
+        }
+        return rem;
+    }
+
+    function qrFormatBits(maskIdx) {
+        // ECC Level M indicator = 00
+        let data = maskIdx & 7;
+        let rem = data << 10;
+        for (let i = 14; i >= 10; i--) {
+            if ((rem >>> i) & 1) rem ^= 0x537 << (i - 10);
+        }
+        return ((data << 10) | rem) ^ 0x5412;
+    }
+
+    function qrVersionBits(ver) {
+        let rem = ver << 12;
+        for (let i = 17; i >= 12; i--) {
+            if ((rem >>> i) & 1) rem ^= 0x1f25 << (i - 12);
+        }
+        return (ver << 12) | rem;
+    }
+
+    function generateQrMatrix(text) {
+        const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+        let bytes = encoder ? [...encoder.encode(text)] : [...unescape(encodeURIComponent(text))].map(c => c.charCodeAt(0));
+        let spec = QR_M_SPECS.slice(1).find(s => bytes.length <= s.maxBytes);
+        if (!spec) {
+            spec = QR_M_SPECS[7];
+            bytes = bytes.slice(0, spec.maxBytes);
+        }
+
+        const totalData = spec.blocks * spec.dataPerBlock;
+        const bits = [];
+        const pushBits = (val, len) => {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        };
+        // Byte mode indicator (0100) + 8-bit character count (V1..V9)
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, 8);
+        bytes.forEach(b => pushBits(b, 8));
+        pushBits(0, Math.min(4, totalData * 8 - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+        let padToggle = 0;
+        while (bits.length < totalData * 8) {
+            pushBits(padToggle % 2 === 0 ? 0xec : 0x11, 8);
+            padToggle++;
+        }
+
+        const rawData = new Uint8Array(totalData);
+        for (let i = 0; i < totalData; i++) {
+            let v = 0;
+            for (let b = 0; b < 8; b++) v = (v << 1) | bits[i * 8 + b];
+            rawData[i] = v;
+        }
+
+        const dataBlocks = [];
+        const ecBlocks = [];
+        for (let b = 0; b < spec.blocks; b++) {
+            const slice = rawData.subarray(b * spec.dataPerBlock, (b + 1) * spec.dataPerBlock);
+            dataBlocks.push(slice);
+            ecBlocks.push(qrComputeEc(slice, spec.ecPerBlock));
+        }
+
+        const codewords = [];
+        for (let i = 0; i < spec.dataPerBlock; i++) {
+            for (let b = 0; b < spec.blocks; b++) codewords.push(dataBlocks[b][i]);
+        }
+        for (let i = 0; i < spec.ecPerBlock; i++) {
+            for (let b = 0; b < spec.blocks; b++) codewords.push(ecBlocks[b][i]);
+        }
+
+        const bitStream = [];
+        codewords.forEach(cw => {
+            for (let i = 7; i >= 0; i--) bitStream.push((cw >>> i) & 1);
+        });
+
+        const n = spec.ver * 4 + 17;
+        const base = Array.from({ length: n }, () => new Uint8Array(n));
+        const isFn = Array.from({ length: n }, () => new Uint8Array(n));
+
+        const setFn = (r, c, dark) => {
+            if (r >= 0 && r < n && c >= 0 && c < n) {
+                base[r][c] = dark ? 1 : 0;
+                isFn[r][c] = 1;
+            }
+        };
+
+        // 3 Finder Patterns + 1-module white separators
+        const placeFinder = (r0, c0) => {
+            for (let dr = -1; dr <= 7; dr++) {
+                for (let dc = -1; dc <= 7; dc++) {
+                    const r = r0 + dr;
+                    const c = c0 + dc;
+                    if (r < 0 || r >= n || c < 0 || c >= n) continue;
+                    const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                    const dark =
+                        inOuter &&
+                        (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+                    setFn(r, c, dark);
+                }
+            }
+        };
+        placeFinder(0, 0);
+        placeFinder(0, n - 7);
+        placeFinder(n - 7, 0);
+
+        // Alignment Patterns
+        const pos = spec.align;
+        for (let i = 0; i < pos.length; i++) {
+            for (let j = 0; j < pos.length; j++) {
+                const ar = pos[i];
+                const ac = pos[j];
+                if ((ar <= 8 && ac <= 8) || (ar <= 8 && ac >= n - 9) || (ar >= n - 9 && ac <= 8)) continue;
+                for (let dr = -2; dr <= 2; dr++) {
+                    for (let dc = -2; dc <= 2; dc++) {
+                        setFn(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+                    }
+                }
+            }
+        }
+
+        // Timing Patterns + fixed dark module
+        for (let i = 8; i < n - 8; i++) {
+            const d = i % 2 === 0;
+            if (!isFn[6][i]) setFn(6, i, d);
+            if (!isFn[i][6]) setFn(i, 6, d);
+        }
+        setFn(n - 8, 8, 1);
+
+        // Reserve Format Info strips (+ Version Info for V7)
+        for (let i = 0; i <= 8; i++) {
+            if (!isFn[8][i]) setFn(8, i, 0);
+            if (!isFn[i][8]) setFn(i, 8, 0);
+        }
+        for (let i = n - 8; i < n; i++) {
+            if (!isFn[8][i]) setFn(8, i, 0);
+        }
+        for (let i = n - 7; i < n; i++) {
+            if (!isFn[i][8]) setFn(i, 8, 0);
+        }
+        if (spec.ver >= 7) {
+            const vb = qrVersionBits(spec.ver);
+            for (let i = 0; i < 18; i++) {
+                const bit = (vb >>> i) & 1;
+                const a = Math.floor(i / 3);
+                const b = n - 11 + (i % 3);
+                setFn(a, b, bit);
+                setFn(b, a, bit);
+            }
+        }
+
+        // Zigzag data placement
+        let bitIdx = 0;
+        let up = true;
+        for (let right = n - 1; right >= 1; right -= 2) {
+            if (right === 6) right = 5;
+            for (let step = 0; step < n; step++) {
+                const r = up ? n - 1 - step : step;
+                for (let k = 0; k < 2; k++) {
+                    const c = right - k;
+                    if (!isFn[r][c]) {
+                        base[r][c] = bitIdx < bitStream.length ? bitStream[bitIdx] : 0;
+                        bitIdx++;
+                    }
+                }
+            }
+            up = !up;
+        }
+
+        const maskPred = [
+            (r, c) => (r + c) % 2 === 0,
+            (r, c) => r % 2 === 0,
+            (r, c) => c % 3 === 0,
+            (r, c) => (r + c) % 3 === 0,
+            (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+            (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+            (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+            (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+        ];
+
+        const scorePenalty = mat => {
+            let pen = 0;
+            for (let r = 0; r < n; r++) {
+                let runCol = mat[r][0];
+                let runLen = 1;
+                for (let c = 1; c < n; c++) {
+                    if (mat[r][c] === runCol) runLen++;
+                    else {
+                        if (runLen >= 5) pen += runLen - 2;
+                        runCol = mat[r][c];
+                        runLen = 1;
+                    }
+                }
+                if (runLen >= 5) pen += runLen - 2;
+            }
+            for (let c = 0; c < n; c++) {
+                let runCol = mat[0][c];
+                let runLen = 1;
+                for (let r = 1; r < n; r++) {
+                    if (mat[r][c] === runCol) runLen++;
+                    else {
+                        if (runLen >= 5) pen += runLen - 2;
+                        runCol = mat[r][c];
+                        runLen = 1;
+                    }
+                }
+                if (runLen >= 5) pen += runLen - 2;
+            }
+            for (let r = 0; r < n - 1; r++) {
+                for (let c = 0; c < n - 1; c++) {
+                    const v = mat[r][c];
+                    if (mat[r][c + 1] === v && mat[r + 1][c] === v && mat[r + 1][c + 1] === v) pen += 3;
+                }
+            }
+            let dark = 0;
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) if (mat[r][c]) dark++;
+            }
+            const pct5 = Math.floor(Math.abs((dark * 100) / (n * n) - 50) / 5);
+            return pen + pct5 * 10;
+        };
+
+        let bestMat = null;
+        let bestPen = Infinity;
+
+        for (let m = 0; m < 8; m++) {
+            const cand = base.map((row, r) => row.map((v, c) => (!isFn[r][c] && maskPred[m](r, c) ? v ^ 1 : v)));
+            const fmt = qrFormatBits(m);
+            // Apply format bits cleanly: MSB (bit 14) -> (8,0) .. LSB (bit 0) -> (0,8)
+            for (let k = 0; k < 15; k++) {
+                const bit = (fmt >>> (14 - k)) & 1;
+                if (k < 6) cand[8][k] = bit;
+                else if (k === 6) cand[8][7] = bit;
+                else if (k === 7) cand[8][8] = bit;
+                else if (k === 8) cand[7][8] = bit;
+                else cand[14 - k][8] = bit;
+            }
+            // Strip 2: MSB (bit 14) -> (n-1,8)..(n-7,8), bits 7..0 -> (8,n-8)..(8,n-1)
+            for (let k = 0; k < 15; k++) {
+                const bit = (fmt >>> (14 - k)) & 1;
+                if (k < 7) cand[n - 1 - k][8] = bit;
+                else cand[8][n - 15 + k] = bit;
+            }
+            const p = scorePenalty(cand);
+            if (p < bestPen) {
+                bestPen = p;
+                bestMat = cand;
+            }
+        }
+        return bestMat;
+    }
+
+    function createQrCodeSvg(x, y, size, urlStr) {
+        const mat = generateQrMatrix(urlStr);
+        const n = mat.length;
+        const quiet = 2;
+        const mod = size / (n + quiet * 2);
+        const g = el('g', {
+            class: 'cb-bbi-qr',
+            'data-qr-url': urlStr,
+        });
+        g.appendChild(el('rect', { x, y, width: size, height: size, fill: '#ffffff' }));
+
+        const isFinderModule = (r, c) =>
+            (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+
+        // Rounded outer/inner finder eyes matching the reference Citybus poster style
+        const drawFinder = (r0, c0) => {
+            const fx = x + (c0 + quiet) * mod;
+            const fy = y + (r0 + quiet) * mod;
+            g.appendChild(
+                el('rect', {
+                    x: fx + mod * 0.5,
+                    y: fy + mod * 0.5,
+                    width: mod * 6,
+                    height: mod * 6,
+                    rx: mod * 1.15,
+                    ry: mod * 1.15,
+                    fill: 'none',
+                    stroke: '#000000',
+                    'stroke-width': mod,
+                })
+            );
+            g.appendChild(
+                el('rect', {
+                    x: fx + mod * 2,
+                    y: fy + mod * 2,
+                    width: mod * 3,
+                    height: mod * 3,
+                    rx: mod * 0.55,
+                    ry: mod * 0.55,
+                    fill: '#000000',
+                })
+            );
+        };
+        drawFinder(0, 0);
+        drawFinder(0, n - 7);
+        drawFinder(n - 7, 0);
+
+        // Crisp SVG path for all non-finder dark modules (slightly overlapped 0.02px to avoid subpixel anti-alias seams)
+        const parts = [];
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                if (isFinderModule(r, c) || !mat[r][c]) continue;
+                const mx = (x + (c + quiet) * mod).toFixed(3);
+                const my = (y + (r + quiet) * mod).toFixed(3);
+                const mw = (mod + 0.03).toFixed(3);
+                parts.push(`M${mx},${my}h${mw}v${mw}h-${mw}z`);
+            }
+        }
+        if (parts.length) {
+            g.appendChild(el('path', { d: parts.join(''), fill: '#000000' }));
+        }
+        return g;
+    }
+
     // ───────────────────────────────────────────────────────────────────────────
     // Main A4 Citybus Canvas Renderer
     // ───────────────────────────────────────────────────────────────────────────
@@ -1059,9 +1457,11 @@
             ry += sloganH + 20 * sp;
         }
 
-        // Pre-compute Footer height (pinned cleanly at bottom of Right Panel)
-        const footerH = 148 * sp;
+        // Pre-compute Footer height (includes Citybus logo row above colored bar) & optional BBI + Octopus heights
+        const footerH = 196 * sp;
         const footerTopY = H - padY - footerH;
+        const showBbi = bus.showBbi !== false;
+        const bbiBlockH = showBbi ? 214 * sp : 0;
 
         // Pre-compute optional Octopus Section Fares block height
         const octFares = Array.isArray(bus.octopusFares) ? bus.octopusFares : [];
@@ -1069,9 +1469,12 @@
             ? 38 * sp + octFares.length * 60 * sp + 116 * sp
             : 0;
 
-        const maxTtH = Math.max(220 * sp, footerTopY - ry - (octBlockH ? octBlockH + 22 * sp : 16 * sp));
+        const maxTtH = Math.max(
+            200 * sp,
+            footerTopY - ry - (octBlockH ? octBlockH + 18 * sp : 0) - (bbiBlockH ? bbiBlockH + 16 * sp : 0) - 16 * sp
+        );
 
-        // 4. Timetable Block (auto-compact if many rows like 50M so it never clips footer!)
+        // 4. Timetable Block (auto-compact if many rows like 50M so it never clips BBI or footer!)
         const ttGroups = Array.isArray(bus.timetableGroups) ? bus.timetableGroups : [];
         const totalTtRows = ttGroups.reduce((s, g) => s + (g.rows?.length || 0), 0);
         const totalTtGroupNotes = ttGroups.filter(g => g.noteZh || g.noteEn).length;
@@ -1085,7 +1488,7 @@
             totalTtRows * 48 * sp +
             (remarksZh || remarksEn ? 148 * sp : 0) +
             44 * sp;
-        const ts = estTtNaturalH > maxTtH ? Math.max(0.62, maxTtH / estTtNaturalH) : 1.0;
+        const ts = estTtNaturalH > maxTtH ? Math.max(0.50, maxTtH / estTtNaturalH) : 1.0;
 
         // Timetable header bar
         const barH = 38 * sp;
@@ -1400,10 +1803,128 @@
             });
         }
 
-        // 6. Clean Footer (NO BBI, NO Citybus logo — custom wiki URL & hotline; Gill Sans Regular for all English!)
+        // 6. Bus-Bus Interchange (巴士轉乘計劃 | Bus-Bus Interchange) + Scannable QR Code (pinned cleanly above Footer)
+        if (showBbi) {
+            const rawBbiUrl = String(bus.bbiUrl || 'https://crystoria.24x7.hk').trim() || 'https://crystoria.24x7.hk';
+            const bbiUrl = /^https?:\/\//i.test(rawBbiUrl) ? rawBbiUrl : `https://${rawBbiUrl}`;
+            const bbiTopY = Math.max(ry + 12 * sp, footerTopY - bbiBlockH);
+            const bbiG = el('g', { id: 'cb-bbi-section' });
+            bbiG.appendChild(
+                el('rect', { x: rightX, y: bbiTopY, width: rightW, height: barH, rx: 6 * sp, ry: 6 * sp, fill: palette.primary })
+            );
+            bbiG.appendChild(
+                bilingualTextNode('巴士轉乘計劃', '  |  ', 'Bus-Bus Interchange', {
+                    x: rightX + 16 * sp,
+                    y: bbiTopY + barH / 2,
+                    fill: palette.primaryText,
+                    'font-size': 21 * sp,
+                    'text-anchor': 'start',
+                    class: 'vrmg-fit-text',
+                    'data-fit-maxw': rightW - 32 * sp,
+                    'data-fit-x': rightX + 16 * sp,
+                })
+            );
+            const bbiBodyY = bbiTopY + barH + 8 * sp;
+            const qrSize = 148 * sp;
+            const qrX = rightX + rightW - qrSize - 26 * sp;
+            const qrY = bbiBodyY + 8 * sp;
+            const textMidX = rightX + (qrX - rightX) * 0.5;
+            const textMidY = qrY + qrSize * 0.5;
+            bbiG.appendChild(
+                textNode('詳情請參閱城巴網頁', {
+                    x: textMidX,
+                    y: textMidY - 26 * sp,
+                    fill: '#787b80',
+                    'font-size': 22 * sp,
+                    'text-anchor': 'middle',
+                    class: 'cb-zh',
+                })
+            );
+            bbiG.appendChild(
+                textNode('Please refer to Citybus Website', {
+                    x: textMidX,
+                    y: textMidY + 2 * sp,
+                    fill: '#787b80',
+                    'font-size': 18.5 * sp,
+                    'text-anchor': 'middle',
+                    class: 'cb-en',
+                })
+            );
+            bbiG.appendChild(
+                textNode('for details', {
+                    x: textMidX,
+                    y: textMidY + 25 * sp,
+                    fill: '#787b80',
+                    'font-size': 18.5 * sp,
+                    'text-anchor': 'middle',
+                    class: 'cb-en',
+                })
+            );
+            bbiG.appendChild(createQrCodeSvg(qrX, qrY, qrSize, bbiUrl));
+            rightG.appendChild(bbiG);
+        }
+
+        // 7. Right-Panel Footer: Row 1 (Logo bottom-left + Colophon bottom-right) -> Colored Rule -> Notice + Wiki URL & Hotline
         let fy = footerTopY;
+        const logoMode = ['citybus', 'custom', 'none'].includes(bus.logoMode) ? bus.logoMode : 'citybus';
+        const logoH = 60 * sp;
+        if (logoMode === 'citybus') {
+            rightG.appendChild(createCitybusLogoSvg(rightX + 2 * sp, fy, logoH));
+        } else if (logoMode === 'custom' && bus.customLogoDataUrl) {
+            rightG.appendChild(
+                el('image', {
+                    id: 'cb-operator-logo',
+                    class: 'cb-operator-logo',
+                    href: bus.customLogoDataUrl,
+                    x: rightX + 2 * sp,
+                    y: fy,
+                    width: 196 * sp,
+                    height: logoH,
+                    preserveAspectRatio: 'xMinYMid meet',
+                })
+            );
+        }
+
+        const illStr = (param.meta?.illustrator || '').trim();
+        const dateStr = (param.meta?.date || '').trim();
+        const codeTag = `${(bus.routeNumber || 'BUS').trim()}_${tone === 'yellow' ? 'Y' : 'B'}${dateStr ? '_' + dateStr.replace(/[^0-9A-Za-z]/g, '') : ''}_V1`;
         rightG.appendChild(
-            el('rect', { x: rightX, y: fy, width: rightW, height: 5 * sp, fill: palette.footerRule })
+            textNode(codeTag, {
+                x: rightX + rightW,
+                y: fy + 26 * sp,
+                fill: '#8a8d92',
+                'font-size': 15 * sp,
+                'text-anchor': 'end',
+                class: 'cb-en',
+            })
+        );
+        rightG.appendChild(
+            illStr
+                ? textNode(illStr, {
+                      x: rightX + rightW,
+                      y: fy + 47 * sp,
+                      fill: '#8a8d92',
+                      'font-size': 14 * sp,
+                      'text-anchor': 'end',
+                      class: 'cb-zh vrmg-fit-text',
+                      'data-fit-maxw': rightW * 0.58,
+                      'data-fit-x': rightX + rightW,
+                  })
+                : bilingualTextNode('城巴有限公司', '  ', 'Citybus Limited', {
+                      x: rightX + rightW,
+                      y: fy + 47 * sp,
+                      fill: '#8a8d92',
+                      'font-size': 14 * sp,
+                      'text-anchor': 'end',
+                      class: 'vrmg-fit-text',
+                      'data-fit-maxw': rightW * 0.58,
+                      'data-fit-x': rightX + rightW,
+                  })
+        );
+
+        fy += logoH + 10 * sp;
+        rightG.appendChild(
+            el('rect', { id: 'cb-footer-rule', x: rightX, y: fy, width: rightW, height: 6 * sp, fill: palette.footerRule })
         );
         fy += 22 * sp;
         if (bus.effectiveDateZh || bus.effectiveDateEn) {
@@ -1431,7 +1952,7 @@
                 'data-fit-x': rightX + 4 * sp,
             })
         );
-        fy += 36 * sp;
+        fy += 34 * sp;
 
         const webTxt = (bus.website || 'crystoria.24x7.hk').trim();
         const phoneTxt = (bus.hotline || '0258 0258').trim();
@@ -1457,36 +1978,6 @@
                     fill: '#222222',
                     'font-size': 21 * sp,
                     class: 'cb-en',
-                })
-            );
-        }
-
-        // Bottom-right publication colophon (seamlessly integrating illustrator & date where Citybus places its code/publisher mark)
-        const illStr = (param.meta?.illustrator || '').trim();
-        const dateStr = (param.meta?.date || '').trim();
-        const codeTag = `${(bus.routeNumber || 'BUS').trim()}_${tone === 'yellow' ? 'Y' : 'B'}${dateStr ? '_' + dateStr.replace(/[^0-9A-Za-z]/g, '') : ''}`;
-        const colY = H - padY - 26 * sp;
-        rightG.appendChild(
-            textNode(dateStr ? `${codeTag}  ·  ${dateStr}` : codeTag, {
-                x: rightX + rightW,
-                y: colY,
-                fill: '#666666',
-                'font-size': 13 * sp,
-                'text-anchor': 'end',
-                class: 'cb-en',
-            })
-        );
-        if (illStr) {
-            rightG.appendChild(
-                textNode(illStr, {
-                    x: rightX + rightW,
-                    y: colY + 18 * sp,
-                    fill: '#777777',
-                    'font-size': 13 * sp,
-                    'text-anchor': 'end',
-                    class: 'cb-zh vrmg-fit-text',
-                    'data-fit-maxw': rightW * 0.65,
-                    'data-fit-x': rightX + rightW,
                 })
             );
         }
@@ -1536,8 +2027,9 @@
         const BASE_FONT = 34;
         const measureColUnits = (start, end, colW, sTest) => {
             const fz = BASE_FONT * sTest;
-            const trackPitch = (nTracks <= 2 ? 42 : nTracks === 3 ? 34 : 28) * sTest;
-            const trackBlockW = (nTracks - 1) * trackPitch + 44 * sTest;
+            const trackPitch = (nTracks <= 2 ? 70 : nTracks === 3 ? 52 : 42) * sTest;
+            const endOuterRTest = nTracks === 1 ? 34.0 * sTest : Math.min(34.0 * sTest, trackPitch * 0.46);
+            const trackBlockW = (nTracks - 1) * trackPitch + endOuterRTest * 2 + 22 * sTest;
             const hasAnyLandmark = unifiedIds.slice(start, end).some(id => stnList[id]?.bus?.landmarkZh || stnList[id]?.bus?.landmarkEn);
             const landmarkW = hasAnyLandmark ? Math.min(colW * (useTwoCols ? 0.28 : 0.25), 210 * sTest) : 0;
             const textMaxW = Math.max(120 * sTest, colW - trackBlockW - landmarkW - 34 * sTest);
@@ -1564,7 +2056,7 @@
                 if (hasDistrict) preH += fz * 1.48 + 12 * sTest;
                 if (hasMidFare) preH += 82 * sTest;
                 if (hasDirectMins) preH += Math.max(76 * sTest, fz * 2.55);
-                if (isFirstRow && nTracks >= 2) preH += hasTopFare ? 16 * sTest : 46 * sTest;
+                if (isFirstRow && nTracks >= 2) preH += hasTopFare ? 34 * sTest : 64 * sTest;
 
                 const zhStr = (st?.localisedName?.zh || id).replaceAll('\\', '');
                 const enStr = (st?.localisedName?.en || '').replaceAll('\\', ' ');
@@ -1595,8 +2087,9 @@
                 }
 
                 const textH = zhLines.length * (fz * 1.2) + enLines.length * (fz * 1.18);
+                const minPillOrEndH = isOriginPill || isTermPill ? Math.max(fz * 2.55, endOuterRTest * 2 + 8 * sTest) : fz * 2.15;
                 const bodyH =
-                    Math.max(isOriginPill || isTermPill ? fz * 2.55 : fz * 2.15, textH + (isOriginPill || isTermPill ? 24 * sTest : 6 * sTest)) +
+                    Math.max(minPillOrEndH, textH + (isOriginPill || isTermPill ? 24 * sTest : 6 * sTest)) +
                     noteH +
                     icH;
 
@@ -1638,10 +2131,14 @@
         }
         const sLeft = lo;
         const fz = BASE_FONT * sLeft;
-        const lineW = Math.max(3.5, 9.2 * sLeft);
-        const circleOuterR = 16.5 * sLeft;
-        const circleStroke = Math.max(3.0, 5.8 * sLeft);
+        const lineW = Math.max(4.0, 9.6 * sLeft);
+        const circleOuterR = 17.0 * sLeft;
+        const circleStroke = Math.max(4.2, 8.2 * sLeft);
         const circleR = circleOuterR - circleStroke / 2;
+        const pitchSLeft = (nTracks <= 2 ? 70 : nTracks === 3 ? 52 : 42) * sLeft;
+        const endOuterR = nTracks === 1 ? circleOuterR * 2.0 : Math.min(circleOuterR * 2.0, pitchSLeft * 0.46);
+        const endStroke = Math.max(5.8, 11.8 * sLeft);
+        const endR = endOuterR - endStroke / 2;
         const hwSize = 37 * sLeft;
 
         // Place every column's rows and collect global station coordinates (for interactive selection!)
@@ -1677,8 +2174,8 @@
         // Render each column
         colLayouts.forEach(({ col, meas, placed, rowGap }, colIdx) => {
             if (!placed.length) return;
-            const trackBaseX = col.x + 24 * sLeft;
-            const textStartX = trackBaseX + (nTracks - 1) * meas.trackPitch + 34 * sLeft;
+            const trackBaseX = col.x + endOuterR + 4 * sLeft;
+            const textStartX = trackBaseX + (nTracks - 1) * meas.trackPitch + endOuterR + 18 * sLeft;
             const landmarkX = col.x + col.w - meas.landmarkW;
 
             // 1. Alternating fare-section tinted background rectangles
@@ -1727,7 +2224,7 @@
                 const lineY2 = continuesNextCol
                     ? pEnd.botY + 34 * sLeft
                     : isTrackTerminusHere
-                      ? pEnd.stopAnchorY - circleOuterR - 2 * sLeft
+                      ? pEnd.stopAnchorY - endOuterR - 2 * sLeft
                       : pEnd.stopAnchorY;
 
                 if (lineY2 > lineY1) {
@@ -1748,7 +2245,7 @@
                 if (nTracks >= 2 && v.firstRow >= colFirstRow && v.firstRow <= colLastRow) {
                     const br = Math.min(16 * sLeft, meas.trackPitch * 0.42);
                     leftTracksG.appendChild(
-                        createVariantCircleBadge(tx, pStart.stopAnchorY - circleOuterR - br - 8 * sLeft, br, v.id, palette.primary, palette.primaryText)
+                        createVariantCircleBadge(tx, pStart.stopAnchorY - endOuterR - br - 8 * sLeft, br, v.id, palette.primary, palette.primaryText)
                     );
                 }
 
@@ -1757,7 +2254,7 @@
                     leftTracksG.appendChild(createDownTriangleArrow(tx, lineY2 + 12 * sLeft, 20 * sLeft, palette.line));
                 } else if (isTrackTerminusHere && pEnd.r > v.firstRow) {
                     leftTracksG.appendChild(
-                        createDownTriangleArrow(tx, pEnd.stopAnchorY - circleOuterR - 1 * sLeft, 20 * sLeft, palette.line)
+                        createDownTriangleArrow(tx, pEnd.stopAnchorY - endOuterR - 1 * sLeft, 24 * sLeft, palette.line)
                     );
                 }
             });
@@ -1994,14 +2491,16 @@
                     if (b.isHighway) {
                         stnG.appendChild(createHighwayBadge(tx, stopAnchorY, hwSize, palette));
                     } else {
+                        const isEndpointOnTrack = r === v.firstRow || r === v.lastRow;
                         stnG.appendChild(
                             el('circle', {
                                 cx: tx,
                                 cy: stopAnchorY,
-                                r: circleR,
+                                r: isEndpointOnTrack ? endR : circleR,
                                 fill: '#ffffff',
                                 stroke: palette.line,
-                                'stroke-width': circleStroke,
+                                'stroke-width': isEndpointOnTrack ? endStroke : circleStroke,
+                                class: isEndpointOnTrack ? 'cb-stop-circle cb-stop-circle-endpoint' : 'cb-stop-circle',
                             })
                         );
                     }

@@ -360,6 +360,15 @@
         if ($('#inp-bus-tt-origin-en')) $('#inp-bus-tt-origin-en').value = bus.timetableOriginEn || '';
         if ($('#inp-bus-tt-rem-zh')) $('#inp-bus-tt-rem-zh').value = bus.timetableRemarksZh || '';
         if ($('#inp-bus-tt-rem-en')) $('#inp-bus-tt-rem-en').value = bus.timetableRemarksEn || '';
+        if ($('#chk-bus-show-bbi')) $('#chk-bus-show-bbi').checked = bus.showBbi !== false;
+        if ($('#inp-bus-bbi-url')) $('#inp-bus-bbi-url').value = bus.bbiUrl ?? 'https://crystoria.24x7.hk';
+        if ($('#sel-bus-logo-mode')) {
+            const lm = ['citybus', 'custom', 'none'].includes(bus.logoMode) ? bus.logoMode : 'citybus';
+            $('#sel-bus-logo-mode').value = lm;
+            syncSegSwitch('sel-bus-logo-mode');
+            if ($('#bus-custom-logo-row')) $('#bus-custom-logo-row').style.display = lm === 'custom' ? 'flex' : 'none';
+            if ($('#bus-custom-logo-status')) $('#bus-custom-logo-status').textContent = bus.customLogoDataUrl ? '已載入自訂商標' : '尚未選擇圖片';
+        }
         if ($('#inp-bus-eff-zh')) $('#inp-bus-eff-zh').value = bus.effectiveDateZh || '';
         if ($('#inp-bus-eff-en')) $('#inp-bus-eff-en').value = bus.effectiveDateEn || '';
         if ($('#inp-bus-website')) $('#inp-bus-website').value = bus.website || '';
@@ -3218,6 +3227,37 @@
         bind('#inp-bus-tt-origin-en', el => (state.param.bus.timetableOriginEn = el.value));
         bind('#inp-bus-tt-rem-zh', el => (state.param.bus.timetableRemarksZh = el.value));
         bind('#inp-bus-tt-rem-en', el => (state.param.bus.timetableRemarksEn = el.value));
+        if ($('#chk-bus-show-bbi')) {
+            $('#chk-bus-show-bbi').onchange = () => {
+                if (!state.param.bus) state.param.bus = {};
+                state.param.bus.showBbi = $('#chk-bus-show-bbi').checked;
+                setParam(state.param);
+            };
+        }
+        bind('#inp-bus-bbi-url', el => {
+            if (!state.param.bus) state.param.bus = {};
+            state.param.bus.bbiUrl = el.value;
+        });
+        bind('#sel-bus-logo-mode', el => {
+            if (!state.param.bus) state.param.bus = {};
+            state.param.bus.logoMode = el.value;
+        });
+        if ($('#btn-bus-upload-logo') && $('#file-bus-logo')) {
+            $('#btn-bus-upload-logo').onclick = () => $('#file-bus-logo').click();
+            $('#file-bus-logo').onchange = e => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (!state.param.bus) state.param.bus = {};
+                    state.param.bus.customLogoDataUrl = String(reader.result || '');
+                    state.param.bus.logoMode = 'custom';
+                    setParam(state.param);
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            };
+        }
         bind('#inp-bus-eff-zh', el => (state.param.bus.effectiveDateZh = el.value));
         bind('#inp-bus-eff-en', el => (state.param.bus.effectiveDateEn = el.value));
         bind('#inp-bus-website', el => (state.param.bus.website = el.value));

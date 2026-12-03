@@ -999,7 +999,27 @@
           </div>
 
           <div class="section-card bus-only">
-            <div class="section-title">生效日期與頁腳聯絡</div>
+            <div class="section-title">巴士轉乘計劃 (BBI)、商標與頁腳</div>
+            <label class="inline-chk">
+              <input type="checkbox" id="chk-bus-show-bbi" checked />
+              顯示「巴士轉乘計劃 | Bus-Bus Interchange」及 QR Code
+            </label>
+            <label>QR Code 連結網址
+              <input type="text" id="inp-bus-bbi-url" placeholder="https://crystoria.24x7.hk" />
+            </label>
+            <label>右欄左下角商標
+              <select id="sel-bus-logo-mode" style="display:none;">
+                <option value="citybus">城巴商標（預設）</option>
+                <option value="custom">自訂上傳</option>
+                <option value="none">隱藏</option>
+              </select>
+              <div class="seg-switch" data-for="sel-bus-logo-mode" role="radiogroup" aria-label="右欄左下角商標"></div>
+            </label>
+            <div id="bus-custom-logo-row" style="display:none;align-items:center;gap:8px;">
+              <button type="button" id="btn-bus-upload-logo" class="btn-xs">上傳商標圖片…</button>
+              <span id="bus-custom-logo-status" class="muted"></span>
+              <input type="file" id="file-bus-logo" accept=".png,.svg,.jpg,.jpeg,.webp" style="display:none" />
+            </div>
             <label>生效日期（中文）<input type="text" id="inp-bus-eff-zh" /></label>
             <label>生效日期（英文）<input type="text" id="inp-bus-eff-en" /></label>
             <div class="row-2">
@@ -1240,11 +1260,11 @@ window.VRMG_WEB_FONT_MANIFEST = {
 window.VRMG_BUNDLED_FONTS = {};
 </script>
 <script src="js/presets.js?v=e1172c0d16"></script>
-<script src="js/graph.js?v=17fcb2cf6d"></script>
+<script src="js/graph.js?v=26ec5adf0c"></script>
 <script src="js/layout.js?v=57a5483857"></script>
-<script src="js/citybus.js?v=55ac414aae"></script>
+<script src="js/citybus.js?v=d2f4db4594"></script>
 <script src="js/renderer.js?v=c6f943e482"></script>
 <script src="js/exporter.js?v=a7a4a36269"></script>
-<script src="js/app.js?v=1c4432ddd6"></script>
+<script src="js/app.js?v=8d7990a168"></script>
 </body>
 </html>
