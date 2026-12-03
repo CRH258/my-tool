@@ -1240,8 +1240,16 @@
         const viaEnPrefixW = viaEnFont * 1.72;
         const viaZhContentMaxW = Math.max(80 * sp, rightW / 2 - viaPadX * 2 - viaZhPrefixW);
         const viaEnContentMaxW = Math.max(80 * sp, rightW / 2 - viaPadX * 2 - viaEnPrefixW);
-        const viaZhLines = viaZh ? wrapText(viaZh, viaZhFont, viaZhContentMaxW, true, 4) : [];
-        const viaEnLines = viaEn ? wrapText(viaEn, viaEnFont, viaEnContentMaxW, false, 4, true) : [];
+        const viaZhLines = viaZh
+            ? viaZh.includes('|')
+                ? splitExplicitLines(viaZh)
+                : wrapText(viaZh, viaZhFont, viaZhContentMaxW, true, 4)
+            : [];
+        const viaEnLines = viaEn
+            ? viaEn.includes('|')
+                ? splitExplicitLines(viaEn)
+                : wrapText(viaEn, viaEnFont, viaEnContentMaxW, false, 4, true)
+            : [];
 
         const destRowsZhH = destZhLines.length * (destZhFont * 1.15);
         const destRowsEnH = destEnLines.length * (destEnFont * 1.18);
