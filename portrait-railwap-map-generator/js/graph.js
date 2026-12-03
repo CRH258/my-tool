@@ -409,24 +409,16 @@
         }
 
         const aheadFn = direction === 'r' ? isSuccessor : isPredecessor;
-        const behindFn = direction === 'r' ? isPredecessor : isSuccessor;
-        const isSentinel = id => id === 'linestart' || id === 'lineend';
-        const behindSet = new Set(
-            allIds.filter(id => !isSentinel(id) && id !== currentId && behindFn(currentId, id, routes))
-        );
 
         allIds.forEach(id => {
             if (id === currentId) {
                 res[id] = StationState.CURRENT;
             } else if (aheadFn(currentId, id, routes)) {
                 res[id] = StationState.FUTURE;
-            } else if (behindSet.has(id)) {
-                res[id] = StationState.PASSED;
             } else {
-                // Sibling off-route branch: only passed if it branches off a station already behind current
-                // (e.g. mid-line siding bypassed by current, or sibling terminal fork whose junction is already passed).
-                const touchesPassed = routes.some(r => r.includes(id) && r.some(other => behindSet.has(other)));
-                res[id] = touchesPassed ? StationState.PASSED : StationState.FUTURE;
+                // Any station neither current nor reachable ahead on a route through currentId
+                // (either behind current or on an unreachable sibling/bypassed branch) is PASSED.
+                res[id] = StationState.PASSED;
             }
         });
         return res;

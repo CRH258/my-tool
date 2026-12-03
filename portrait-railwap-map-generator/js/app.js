@@ -674,7 +674,15 @@
             if (topI < 0 || botI <= topI) return;
             const curSpan = stepRows.slice(topI, botI).reduce((a, b) => a + b, 0);
             const needSpan = sid.sidingStations.length + 1;
-            if (needSpan > curSpan) stepRows[topI] += needSpan - curSpan;
+            if (needSpan > curSpan) {
+                const extra = needSpan - curSpan;
+                const steps = botI - topI;
+                const q = Math.floor(extra / steps);
+                const r = extra % steps;
+                for (let k = topI; k < botI; k++) {
+                    stepRows[k] += q + (k - topI < r ? 1 : 0);
+                }
+            }
         });
 
         const topJaw = openJaws.find(o => o.goUp);

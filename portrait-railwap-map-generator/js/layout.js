@@ -233,10 +233,115 @@
         ].join(' ');
     }
 
+    function approxTextWidth(str, fontSize) {
+        if (!str) return 0;
+        let w = 0;
+        for (const ch of str) {
+            w += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? fontSize * 1.02 : fontSize * 0.56;
+        }
+        return w;
+    }
+
+    /**
+     * Estimate right-side transfer tick/icon/label/OSI horizontal reach and vertical overhang (at scale = 1)
+     * for stations on a vertical stem (`tickSide === 'right'`) so mid-line sidings clear transfer badges.
+     */
+    function computeStationRightTransferBox(eff, metrics = REF, zhFont = 'dfplisong', isVertOsi = false, osiNameAbove = false) {
+        if (!eff) return { reach: 0, botExtra: 0, topExtra: 0 };
+        const m = metrics || REF;
+        const isKcr = m.styleSystem === 'kcrc';
+        const directLines = eff.directLines || [];
+        const osiGroup = !isVertOsi && eff.osiGroup?.lines?.length ? eff.osiGroup : null;
+        if (directLines.length === 0 && !osiGroup) {
+            return { reach: 0, botExtra: 0, topExtra: 0 };
+        }
+
+        const zhScaleX = !isKcr && zhFont === 'mtrsung' ? 0.9 : 1;
+        const iconW = m.ICON_W || m.ICON_SIZE || 74;
+        const iconH = m.ICON_H || m.ICON_SIZE || 74;
+        const rOut = m.R_OUT || 37;
+        const capLen = stationCapsuleLength(directLines.length, 1, Boolean(osiGroup), m);
+        const capOuterR = capLen > 0 ? (m.CAPSULE_R_OUT || rOut) : rOut;
+        const baseOuterHalf = capLen / 2 + capOuterR;
+
+        const measureDirectReach = (lines, baseOffset) => {
+            let maxReach = 0;
+            lines.forEach(ln => {
+                const noTick = Boolean(ln.noTick);
+                const tickOuter = noTick ? rOut + 12 : m.TICK_EXTENT;
+                const gapAfterTick = noTick ? 10 : 16;
+                const iconExtra = isKcr || ln.facility ? iconW + 14 : 0;
+                const zhParts = (ln.name?.[0] || '').split('\\');
+                const enParts = (ln.name?.[1] || '').split('\\');
+                const zhMaxW = Math.max(0, ...zhParts.map(p => approxTextWidth(p, 35))) * zhScaleX;
+                const enMaxW = Math.max(0, ...enParts.map(p => approxTextWidth(p, 20)));
+                maxReach = Math.max(maxReach, baseOffset + tickOuter + gapAfterTick + iconExtra + Math.max(zhMaxW, enMaxW));
+            });
+            return maxReach;
+        };
+
+        let reach = measureDirectReach(directLines, 0);
+        let topReachY = baseOuterHalf;
+        let botReachY = baseOuterHalf;
+
+        if (directLines.length > 0) {
+            const firstTickY = capLen > 0 ? -capLen / 2 : 0;
+            const lastTickY = firstTickY + (directLines.length - 1) * (m.TICK_STEP || REF.TICK_STEP);
+            const hasIcon = directLines.some(l => isKcr || Boolean(l.facility));
+            const halfTickSpan = Math.max(28, hasIcon ? iconH / 2 : 28);
+            topReachY = Math.max(topReachY, -firstTickY + halfTickSpan);
+            botReachY = Math.max(botReachY, lastTickY + halfTickSpan);
+        }
+
+        if (osiGroup) {
+            const osiLines = osiGroup.lines || [];
+            const osiCapLen = osiLines.length > 1 ? (osiLines.length - 1) * (m.TICK_STEP || REF.TICK_STEP) : 0;
+            const osiROut = osiLines.length > 1 ? (m.CAPSULE_R_OUT || rOut) : rOut;
+            const hasInnerDirectIcon = directLines.some(l => isKcr || Boolean(l.facility));
+            const alignOffset = m.TICK_EXTENT + 16 + (hasInnerDirectIcon ? iconW + 14 : 0);
+            let osiDistX = alignOffset + osiROut;
+            if (osiNameAbove && directLines.length > 0) {
+                osiDistX = Math.min(395, Math.max(osiDistX, reach + 44));
+            }
+            const osiLineReach = measureDirectReach(osiLines, osiDistX);
+            const osiTitleZh = (osiGroup.stationName?.[0] || '').replaceAll('\\', '');
+            const osiTitleEn = (osiGroup.stationName?.[1] || '').replaceAll('\\', ' ');
+            const osiTitleHalf = Math.max(approxTextWidth(osiTitleZh, 36), approxTextWidth(osiTitleEn, 24)) * 0.5;
+            reach = Math.max(reach, osiDistX + osiROut, osiDistX + osiTitleHalf, osiLineReach);
+
+            const linkY = capLen > 0 ? capLen / 2 : 0;
+            if (osiNameAbove) {
+                topReachY = Math.max(topReachY, -(linkY - osiCapLen - osiROut - 84));
+            } else {
+                botReachY = Math.max(botReachY, linkY + osiCapLen + osiROut + 84);
+            }
+        }
+
+        return {
+            reach,
+            topExtra: Math.max(0, topReachY - baseOuterHalf),
+            botExtra: Math.max(0, botReachY - baseOuterHalf),
+        };
+    }
+
     /**
      * Layout straight vertical route with open-jaw Y-fork branches and sidings.
      */
-    function computeStraightLayout(mainOrdered, branches, stnList, stnStates, directCountFn, hasOsiFn, canvasW, canvasH, showTopLeftLineName, hasFooter = true, osiCountFn = () => 0, metrics = REF) {
+    function computeStraightLayout(
+        mainOrdered,
+        branches,
+        stnList,
+        stnStates,
+        directCountFn,
+        hasOsiFn,
+        canvasW,
+        canvasH,
+        showTopLeftLineName,
+        hasFooter = true,
+        osiCountFn = () => 0,
+        metrics = REF,
+        rightTransferFn = () => ({ reach: 0, botExtra: 0, topExtra: 0 })
+    ) {
         const m = metrics || REF;
         const { openJaws, sidings } = global.VRMG_GRAPH.analyzeBranches(branches, mainOrdered, stnList);
         const hasOpenJaw = openJaws.length > 0;
@@ -276,12 +381,57 @@
             }
         });
 
+        const isKcr = m.styleSystem === 'kcrc';
+        const canTopVertOsiFn = id => id === firstId && canTopVertOsi;
+        const canBotVertOsiFn = id => id === lastId && canBotVertOsi;
+        const getTrBox = id => rightTransferFn(id, canTopVertOsiFn(id) || canBotVertOsiFn(id));
+
+        // Extra vertical slots/height for mid-line sidings whose station count or anchor transfer overhang exceeds bypassed trunk
+        const sidingSlotMeta = [];
+        let extraSidingSlots = 0;
+        let extraSidingHAt1 = 0;
+        sidings.forEach(sid => {
+            const topIdx = mainOrdered.indexOf(sid.topAnchor);
+            const botIdx = mainOrdered.indexOf(sid.botAnchor);
+            if (topIdx < 0 || botIdx <= topIdx) return;
+            const trunkMidCount = botIdx - topIdx - 1;
+            const nS = sid.sidingStations.length;
+            const sumSidH1 = sid.sidingStations.reduce(
+                (sum, id) => sum + stationTotalHeight(directCountFn(id), 1, hasOsiFn(id), m),
+                0
+            );
+            let sumTrunkH1 = 0;
+            for (let k = topIdx + 1; k < botIdx; k++) sumTrunkH1 += rowSlots[k].h1;
+
+            const topTr = getTrBox(sid.topAnchor);
+            const botTr = getTrBox(sid.botAnchor);
+            const topExtraBend = (topTr.botExtra || 0) > 4 ? topTr.botExtra : 0;
+            const botExtraBend = (botTr.topExtra || 0) > 4 ? botTr.topExtra : 0;
+            const needsExtraH = nS >= 2 || trunkMidCount === 0 || sumSidH1 > sumTrunkH1 || topExtraBend > 0 || botExtraBend > 0;
+
+            let sidSlots = 0;
+            let sidH1 = 0;
+            if (needsExtraH) {
+                sidSlots = Math.max(0, nS - trunkMidCount + (nS >= 2 ? 1 : 0));
+                const turnClear1 = nS >= 2 || topExtraBend > 0 || botExtraBend > 0 ? (isKcr ? 64 : 120) : 0;
+                sidH1 = Math.max(0, sumSidH1 - sumTrunkH1) + turnClear1 + topExtraBend + botExtraBend;
+            }
+            extraSidingSlots += sidSlots;
+            extraSidingHAt1 += sidH1;
+            sidingSlotMeta.push({ sid, topIdx, botIdx, trunkMidCount, sidSlots, sidH1, topTr, botTr });
+        });
+
         const FORK_GAP_MIN = 216; // guarantees >=290px center-to-center at fork for silky C1 45deg S-bend + clear vertical entry
-        const nSlots = rowSlots.length + extraJawRows;
+        const nSlots = rowSlots.length + extraJawRows + extraSidingSlots;
         const nJaws = openJaws.length;
         const nRegGaps = Math.max(0, nSlots - 1 - nJaws);
 
-        const sumHAt1 = rowSlots.reduce((s, r) => s + r.h1, 0) + extraJawRows * 2 * m.R_OUT + topOsiSpan + botOsiSpan;
+        const sumHAt1 =
+            rowSlots.reduce((s, r) => s + r.h1, 0) +
+            extraJawRows * 2 * m.R_OUT +
+            extraSidingHAt1 +
+            topOsiSpan +
+            botOsiSpan;
         const minTotalAt1 = sumHAt1 + nRegGaps * m.GAP_MIN + nJaws * FORK_GAP_MIN;
 
         let scale = 1.0;
@@ -326,9 +476,21 @@
                     (b === oj.forkId && oj.mainParallel.includes(a))
             );
 
+        // Distribute extra vertical budget evenly across bypassed main trunk intervals so trunk stays centered opposite siding
+        const extraEdgePx = new Array(Math.max(0, mainOrdered.length - 1)).fill(0);
+        sidingSlotMeta.forEach(({ topIdx, botIdx, sidSlots, sidH1 }) => {
+            const totalExtra = sidSlots * gap + sidH1 * scale;
+            const steps = botIdx - topIdx;
+            if (steps > 0 && totalExtra > 0) {
+                const perStep = totalExtra / steps;
+                for (let k = topIdx; k < botIdx; k++) {
+                    extraEdgePx[k] += perStep;
+                }
+            }
+        });
+
         mainOrdered.forEach((id, idx) => {
             const isFork = forkIds.has(id);
-            const isKcr = m.styleSystem === 'kcrc';
             const vertOsiDir = idx === 0 && canTopVertOsi ? -1 : idx === mainOrdered.length - 1 && canBotVertOsi ? 1 : 0;
             const dc = isFork && !isKcr ? 0 : directCountFn(id);
             const osi = isFork && !isKcr ? false : vertOsiDir === 0 && hasOsiFn(id);
@@ -348,14 +510,13 @@
                 region: 'straight',
             };
             const nextId = idx < mainOrdered.length - 1 ? mainOrdered[idx + 1] : null;
-            cursorY += h + (nextId && isForkTransition(id, nextId) ? forkGap : gap);
+            cursorY += h + (nextId && isForkTransition(id, nextId) ? forkGap : gap) + (extraEdgePx[idx] || 0);
         });
 
         // Adjust & split open-jaw branches left and right around forkId
         const segments = []; // { d, state }
         const jawPaths = [];
         const jawStationSet = new Set();
-        const isKcr = m.styleSystem === 'kcrc';
 
         const buildKcrForkPath = (xFrom, yFrom, xTo, yTo, cornerY) => {
             if (cornerY !== undefined && cornerY !== null && Math.abs(cornerY - yTo) > 0.5 && Math.abs(cornerY - yFrom) > 0.5) {
@@ -508,19 +669,82 @@
             return isBottom ? pos.y + halfCap + rOut : pos.y - halfCap - rOut;
         };
 
+        const turnR = (isKcr ? 24 : 54) * scale;
+        const bendHalf = lineW * (isKcr ? 0.25 : 0.5);
+        const sidingMetaBySid = new Map(sidingSlotMeta.map(info => [info.sid, info]));
+
         const sidingPlans = sidings.map(sid => {
             const topStn = stations[sid.topAnchor];
             const botStn = stations[sid.botAnchor];
             const span = botStn.y - topStn.y;
+            const meta = sidingMetaBySid.get(sid);
+            const topIdx = meta ? meta.topIdx : mainOrdered.indexOf(sid.topAnchor);
+            const botIdx = meta ? meta.botIdx : mainOrdered.indexOf(sid.botAnchor);
+            const trunkMidCount = meta ? meta.trunkMidCount : Math.max(0, botIdx - topIdx - 1);
+            const nS = sid.sidingStations.length;
+            const topTr = meta ? meta.topTr : getTrBox(sid.topAnchor);
+            const botTr = meta ? meta.botTr : getTrBox(sid.botAnchor);
+
+            // Shift siding right whenever any anchor or bypassed trunk station renders right-side transfers/OSI
+            const zoneIds = topIdx >= 0 && botIdx > topIdx ? mainOrdered.slice(topIdx, botIdx + 1) : [sid.topAnchor, sid.botAnchor];
+            const maxZoneReach = Math.max(0, ...zoneIds.map(id => getTrBox(id).reach || 0));
+            const xSiding =
+                maxZoneReach > 0
+                    ? Math.max(centerX + 166 * scale, Math.min(canvasW - 240 * scale, centerX + (maxZoneReach + 44) * scale))
+                    : centerX + 166 * scale;
+
+            const topAnchorHalf1 =
+                stationTotalHeight(directCountFn(sid.topAnchor), 1, !canTopVertOsiFn(sid.topAnchor) && hasOsiFn(sid.topAnchor), m) * 0.5;
+            const botAnchorHalf1 =
+                stationTotalHeight(directCountFn(sid.botAnchor), 1, !canBotVertOsiFn(sid.botAnchor) && hasOsiFn(sid.botAnchor), m) * 0.5;
+            const topTrBotClear = Math.max(
+                stationOuterEdgeY(topStn, true),
+                topTr.reach > 0 ? topStn.y + (topAnchorHalf1 + (topTr.botExtra || 0)) * scale : 0
+            );
+            const botTrTopClear = Math.min(
+                stationOuterEdgeY(botStn, false),
+                botTr.reach > 0 ? botStn.y - (botAnchorHalf1 + (botTr.topExtra || 0)) * scale : botStn.y
+            );
+
+            let midTopY = topStn.y + span * 0.23;
+            let midBotY = botStn.y - span * 0.23;
+            const useLegacySimple =
+                nS === 1 &&
+                trunkMidCount === 1 &&
+                !(topTr.botExtra > 4) &&
+                !(botTr.topExtra > 4) &&
+                !(meta?.sidH1 > 0);
+            if (!useLegacySimple) {
+                const firstMidPos = topIdx >= 0 && topIdx + 1 < botIdx ? stations[mainOrdered[topIdx + 1]] : botStn;
+                const lastMidPos = topIdx >= 0 && topIdx + 1 < botIdx ? stations[mainOrdered[botIdx - 1]] : topStn;
+                const firstMidTop = stationOuterEdgeY(firstMidPos, false);
+                const lastMidBot = stationOuterEdgeY(lastMidPos, true);
+                const topAvail = Math.max(0, firstMidTop - topTrBotClear);
+                const botAvail = Math.max(0, botTrTopClear - lastMidBot);
+                midTopY = topTrBotClear + Math.min(48 * scale, Math.max(18 * scale, topAvail * 0.34));
+                midBotY = botTrTopClear - Math.min(48 * scale, Math.max(18 * scale, botAvail * 0.34));
+                const minLoopSpan = 2 * turnR + 24 * scale;
+                if (midBotY - midTopY < minLoopSpan) {
+                    const midCenter = (midTopY + midBotY) / 2;
+                    midTopY = midCenter - minLoopSpan / 2;
+                    midBotY = midCenter + minLoopSpan / 2;
+                }
+            } else {
+                if (topTr.reach > 0) midTopY = Math.max(midTopY, topTrBotClear + bendHalf + 8 * scale);
+                if (botTr.reach > 0) midBotY = Math.min(midBotY, botTrTopClear - bendHalf - 8 * scale);
+            }
+
             return {
                 sid,
                 topStn,
                 botStn,
                 span,
-                midTopY: topStn.y + span * 0.23,
-                midBotY: botStn.y - span * 0.23,
-                topIdx: mainOrdered.indexOf(sid.topAnchor),
-                botIdx: mainOrdered.indexOf(sid.botAnchor),
+                xSiding,
+                midTopY,
+                midBotY,
+                useLegacySimple,
+                topIdx,
+                botIdx,
                 sidingHasCurrent: sid.sidingStations.some(id => stnStates[id] === 0),
             };
         });
@@ -588,19 +812,19 @@
 
         // Build mid-line sidings (e.g. Racecourse): MTR dashed 54px radius vs KCR solid half-width small 24px rounded corners
         const sidingPaths = [];
-        sidingPlans.forEach(({ sid, topStn, botStn, span, midTopY, midBotY, sidingHasCurrent }) => {
-            const xSiding = centerX + 166 * scale;
-            const turnR = (isKcr ? 24 : 54) * scale;
+        sidingPlans.forEach(({ sid, topStn, botStn, xSiding, midTopY, midBotY, useLegacySimple, sidingHasCurrent }) => {
             const nS = sid.sidingStations.length;
+            const sidHeights = sid.sidingStations.map(id => stationTotalHeight(directCountFn(id), 1, hasOsiFn(id), m) * scale);
+            const sTopBound = midTopY + turnR + 12 * scale;
+            const sBotBound = midBotY - turnR - 12 * scale;
+            const availS = Math.max(20 * scale, sBotBound - sTopBound);
 
-            sid.sidingStations.forEach((id, sIdx) => {
-                const frac = nS === 1 ? 0.5 : sIdx / (nS - 1);
-                const sy = nS === 1 ? (topStn.y + botStn.y) / 2 : topStn.y + span * (0.35 + frac * 0.3);
+            const makeSidingStnPos = (id, sy) => {
                 const dc = directCountFn(id);
-                stations[id] = {
+                return {
                     x: xSiding,
                     y: sy,
-                    capsuleLen: stationCapsuleLength(dc, scale, false, m),
+                    capsuleLen: stationCapsuleLength(dc, scale, hasOsiFn(id), m),
                     directCount: dc,
                     isHorizontalFork: false,
                     nameSide: 'right',
@@ -608,68 +832,88 @@
                     angleRad: null,
                     region: 'siding',
                 };
-            });
-
-            const sidChain = [sid.topAnchor, ...sid.sidingStations, sid.botAnchor];
-            let sidMain = sidChain.filter(id => stnStates[id] >= 0);
-            let sidPass = sidChain.filter(id => stnStates[id] <= 0);
-
-            if (sidMain.length === 1) {
-                sidPass = sidChain.slice();
-                sidMain = [];
-            }
-            if (sidMain.length > 0 && sidPass.length > 0 && !sidMain.some(id => sidPass.includes(id))) {
-                if (sidPass[0] === sidChain[0]) sidPass.push(sidMain[0]);
-                else if (sidMain[0] === sidChain[0] && sidMain[sidMain.length - 1] === sidChain[sidChain.length - 1]) {
-                    sidPass = sidChain.slice();
-                    sidMain = [];
-                } else {
-                    sidPass.unshift(sidMain[sidMain.length - 1]);
-                }
-            }
-
-            const firstSidY = stations[sid.sidingStations[0]].y;
-            const lastSidY = stations[sid.sidingStations[nS - 1]].y;
-
-            const buildSubSiding = (subIds, passedFlag) => {
-                if (subIds.length < 2) return;
-                const hasTop = subIds.includes(sid.topAnchor);
-                const hasBot = subIds.includes(sid.botAnchor);
-
-                if (hasTop && hasBot) {
-                    const d = [
-                        `M ${centerX},${midTopY}`,
-                        `H ${xSiding - turnR}`,
-                        `A ${turnR},${turnR} 0 0,1 ${xSiding},${midTopY + turnR}`,
-                        `V ${midBotY - turnR}`,
-                        `A ${turnR},${turnR} 0 0,1 ${xSiding - turnR},${midBotY}`,
-                        `H ${centerX}`,
-                    ].join(' ');
-                    sidingPaths.push({ d, passed: passedFlag, dashed: !isKcr && !sidingHasCurrent, halfWidth: isKcr });
-                } else if (hasTop) {
-                    const d = [
-                        `M ${xSiding},${firstSidY}`,
-                        `V ${midTopY + turnR}`,
-                        `A ${turnR},${turnR} 0 0,0 ${xSiding - turnR},${midTopY}`,
-                        `H ${centerX}`,
-                        `V ${topStn.y}`,
-                    ].join(' ');
-                    sidingPaths.push({ d, passed: passedFlag, dashed: false, halfWidth: isKcr });
-                } else if (hasBot) {
-                    const d = [
-                        `M ${xSiding},${lastSidY}`,
-                        `V ${midBotY - turnR}`,
-                        `A ${turnR},${turnR} 0 0,1 ${xSiding - turnR},${midBotY}`,
-                        `H ${centerX}`,
-                        `V ${botStn.y}`,
-                    ].join(' ');
-                    sidingPaths.push({ d, passed: passedFlag, dashed: false, halfWidth: isKcr });
-                }
             };
 
-            // Draw passed leg first, then active leg on top
-            buildSubSiding(sidPass, true);
-            buildSubSiding(sidMain, false);
+            if (nS === 1) {
+                const id = sid.sidingStations[0];
+                const defaultY = (topStn.y + botStn.y) / 2;
+                const h0 = sidHeights[0];
+                const sy = useLegacySimple
+                    ? defaultY
+                    : Math.max(sTopBound + h0 / 2, Math.min(sBotBound - h0 / 2, defaultY));
+                stations[id] = makeSidingStnPos(id, sy);
+            } else {
+                const totalSH = sidHeights.reduce((a, b) => a + b, 0);
+                const rawSGap = (availS - totalSH) / (nS - 1);
+                const maxSGap = Math.max(gap * 1.45, 220 * scale);
+                const sGap = Math.max(12 * scale, Math.min(maxSGap, rawSGap));
+                const usedSpanS = totalSH + (nS - 1) * sGap;
+                let sCursor = sTopBound + (availS - usedSpanS) / 2;
+                sid.sidingStations.forEach((id, sIdx) => {
+                    const h = sidHeights[sIdx];
+                    const sy = sCursor + h / 2;
+                    sCursor += h + sGap;
+                    stations[id] = makeSidingStnPos(id, sy);
+                });
+            }
+
+            const sidChain = [sid.topAnchor, ...sid.sidingStations, sid.botAnchor];
+            const nEdges = sidChain.length - 1;
+            const edgePassed = [];
+            for (let k = 0; k < nEdges; k++) {
+                const a = sidChain[k];
+                const b = sidChain[k + 1];
+                edgePassed.push(!(stnStates[a] >= 0 && stnStates[b] >= 0));
+            }
+            const allSameState = edgePassed.every(p => p === edgePassed[0]);
+
+            if (allSameState) {
+                const d = [
+                    `M ${centerX},${midTopY}`,
+                    `H ${xSiding - turnR}`,
+                    `A ${turnR},${turnR} 0 0,1 ${xSiding},${midTopY + turnR}`,
+                    `V ${midBotY - turnR}`,
+                    `A ${turnR},${turnR} 0 0,1 ${xSiding - turnR},${midBotY}`,
+                    `H ${centerX}`,
+                ].join(' ');
+                sidingPaths.push({ d, passed: edgePassed[0], dashed: !isKcr && !sidingHasCurrent, halfWidth: isKcr });
+            } else {
+                // Emit every maximal contiguous run of active / passed edges so multi-station sidings render every inner link
+                const emitEdgeRun = (k0, k1, isPassedRun) => {
+                    const parts = [];
+                    if (k0 === 0) {
+                        if (!isKcr) parts.push(`M ${centerX},${topStn.y}`, `V ${midTopY}`);
+                        else parts.push(`M ${centerX},${midTopY}`);
+                        parts.push(`H ${xSiding - turnR}`, `A ${turnR},${turnR} 0 0,1 ${xSiding},${midTopY + turnR}`);
+                    } else {
+                        parts.push(`M ${xSiding},${stations[sidChain[k0]].y}`);
+                    }
+                    for (let k = k0; k <= k1; k++) {
+                        if (k < nEdges - 1) {
+                            parts.push(`V ${stations[sidChain[k + 1]].y}`);
+                        } else {
+                            parts.push(
+                                `V ${midBotY - turnR}`,
+                                `A ${turnR},${turnR} 0 0,1 ${xSiding - turnR},${midBotY}`,
+                                `H ${centerX}`
+                            );
+                            if (!isKcr) parts.push(`V ${botStn.y}`);
+                        }
+                    }
+                    sidingPaths.push({ d: parts.join(' '), passed: isPassedRun, dashed: false, halfWidth: isKcr });
+                };
+
+                const runs = [];
+                let rStart = 0;
+                while (rStart < nEdges) {
+                    let rEnd = rStart;
+                    while (rEnd + 1 < nEdges && edgePassed[rEnd + 1] === edgePassed[rStart]) rEnd++;
+                    runs.push({ k0: rStart, k1: rEnd, passed: edgePassed[rStart] });
+                    rStart = rEnd + 1;
+                }
+                runs.filter(r => r.passed).forEach(r => emitEdgeRun(r.k0, r.k1, true));
+                runs.filter(r => !r.passed).forEach(r => emitEdgeRun(r.k0, r.k1, false));
+            }
         });
 
         return {
@@ -906,6 +1150,14 @@
         const hasOsiFn = id => Boolean(effectiveMap[id]?.osiGroup?.lines?.length);
         const osiCountFn = id => effectiveMap[id]?.osiGroup?.lines?.length ?? 0;
         const metrics = getStyleMetrics(param.styleSystem);
+        const rightTransferFn = (id, isVertOsi = false) =>
+            computeStationRightTransferBox(
+                effectiveMap[id],
+                metrics,
+                param.zhFont,
+                isVertOsi,
+                Boolean(effectiveMap[id]?.osiGroup?.nameAbove)
+            );
 
         const canvasW = param.canvas.width;
         const canvasH = param.canvas.height;
@@ -945,7 +1197,8 @@
                   param.showTopLeftLineName,
                   hasFooter,
                   osiCountFn,
-                  metrics
+                  metrics,
+                  rightTransferFn
               );
 
         return {
