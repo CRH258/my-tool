@@ -645,7 +645,7 @@
                 const b = branchSeq[i + 1];
                 const pa = stations[a];
                 const pb = stations[b];
-                const isPassed = (stnStates[a] === -1 && stnStates[b] === -1) || (stnStates[a] === -1 && stnStates[b] === 0) || (stnStates[b] === -1 && stnStates[a] === 0);
+                const isPassed = !(stnStates[a] >= 0 && stnStates[b] >= 0);
                 const d =
                     a === oj.forkId
                         ? isKcr

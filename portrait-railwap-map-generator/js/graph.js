@@ -587,16 +587,32 @@
         }
 
         const aheadFn = direction === 'r' ? isSuccessor : isPredecessor;
+        const behindFn = direction === 'r' ? isPredecessor : isSuccessor;
+        const isSentinel = id => id === 'linestart' || id === 'lineend';
+        const aheadSet = new Set(
+            allIds.filter(id => !isSentinel(id) && id !== currentId && aheadFn(currentId, id, routes))
+        );
+        const behindSet = new Set(
+            allIds.filter(id => !isSentinel(id) && id !== currentId && behindFn(currentId, id, routes))
+        );
 
         allIds.forEach(id => {
             if (id === currentId) {
                 res[id] = StationState.CURRENT;
             } else if (aheadFn(currentId, id, routes)) {
                 res[id] = StationState.FUTURE;
-            } else {
-                // Any station neither current nor reachable ahead on a route through currentId
-                // (either behind current or on an unreachable sibling/bypassed branch) is PASSED.
+            } else if (behindSet.has(id)) {
                 res[id] = StationState.PASSED;
+            } else {
+                // Sibling off-route branch: reachable via transfer at an upcoming junction (`aheadSet`)
+                // iff a route through `id` shares a future junction in `aheadSet` without traversing any passed station (`behindSet`).
+                const reachableViaFutureJunction = routes.some(
+                    r =>
+                        r.includes(id) &&
+                        r.some(other => aheadSet.has(other)) &&
+                        !r.some(other => behindSet.has(other))
+                );
+                res[id] = reachableViaFutureJunction ? StationState.FUTURE : StationState.PASSED;
             }
         });
         return res;
