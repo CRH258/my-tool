@@ -103,6 +103,44 @@
             ? [...new Set(raw.special.toCityDirs.map(String).filter(Boolean))]
             : [];
 
+        const rawBus = raw.bus || {};
+        const busMeta = {};
+        if (rawBus.isHighway || raw.isHighway) busMeta.isHighway = true;
+        if (rawBus.busOnly || raw.busOnly) busMeta.busOnly = true;
+        const railOp = String(rawBus.railOperator || (rawBus.mtrIcon || raw.mtrIcon ? 'mtr' : '')).trim();
+        if (railOp) {
+            busMeta.railOperator = railOp;
+            if (railOp === 'mtr') busMeta.mtrIcon = true;
+        }
+        if (rawBus.landmarkZh) busMeta.landmarkZh = String(rawBus.landmarkZh);
+        if (rawBus.landmarkEn) busMeta.landmarkEn = String(rawBus.landmarkEn);
+        if (rawBus.fare !== undefined && String(rawBus.fare).trim() !== '') busMeta.fare = String(rawBus.fare).trim();
+        if (rawBus.districtZh) busMeta.districtZh = String(rawBus.districtZh);
+        if (rawBus.districtEn) busMeta.districtEn = String(rawBus.districtEn);
+        if (rawBus.noteZh) busMeta.noteZh = String(rawBus.noteZh);
+        if (rawBus.noteEn) busMeta.noteEn = String(rawBus.noteEn);
+        if (rawBus.directMins !== undefined && String(rawBus.directMins).trim() !== '') {
+            busMeta.directMins = String(rawBus.directMins).trim();
+        }
+        if (Array.isArray(rawBus.interchanges) && rawBus.interchanges.length) {
+            const cleaned = rawBus.interchanges
+                .map(row => ({
+                    destZh: String(row?.destZh ?? ''),
+                    destEn: String(row?.destEn ?? ''),
+                    routes: Array.isArray(row?.routes)
+                        ? row.routes
+                              .map(rt => ({
+                                  num: String(rt?.num ?? '').trim(),
+                                  bg: String(rt?.bg || '#ffdf1c'),
+                                  fg: String(rt?.fg || '#111111'),
+                              }))
+                              .filter(rt => rt.num)
+                        : [],
+                }))
+                .filter(row => row.routes.length > 0 || row.destZh || row.destEn);
+            if (cleaned.length) busMeta.interchanges = cleaned;
+        }
+
         return {
             localisedName: loc,
             ...(secLoc && (secLoc.zh || secLoc.en) ? { localisedSecondaryName: secLoc } : {}),
@@ -122,7 +160,146 @@
                 paid_area: rawTransfer.paid_area !== undefined ? Boolean(rawTransfer.paid_area) : true,
                 groups,
             },
+            ...(Object.keys(busMeta).length ? { bus: busMeta } : {}),
         };
+    }
+
+    function normalizeBusConfig(rawBus, styleSystem, stnList) {
+        const b = rawBus && typeof rawBus === 'object' ? rawBus : {};
+        const badgeColorMode = ['theme', 'normal', 'normal_blue', 'cross_red', 'cross_green', 'overnight', 'airport', 'custom'].includes(b.badgeColorMode)
+            ? b.badgeColorMode
+            : 'theme';
+        const routeDisplayMode =
+            b.routeDisplayMode === 'number' || b.routeDisplayMode === 'name'
+                ? b.routeDisplayMode
+                : b.routeNumber && styleSystem === 'citybus'
+                  ? 'number'
+                  : 'name';
+
+        const timetableGroups = Array.isArray(b.timetableGroups)
+            ? b.timetableGroups.map(g => ({
+                  titleZh: String(g?.titleZh ?? ''),
+                  titleEn: String(g?.titleEn ?? ''),
+                  noteZh: String(g?.noteZh ?? ''),
+                  noteEn: String(g?.noteEn ?? ''),
+                  rows: Array.isArray(g?.rows)
+                      ? g.rows.map(r => ({
+                            variant: String(r?.variant ?? ''),
+                            time: String(r?.time ?? ''),
+                            headway: String(r?.headway ?? ''),
+                            noService: Boolean(r?.noService),
+                        }))
+                      : [],
+              }))
+            : [
+                  {
+                      titleZh: '每日',
+                      titleEn: 'Daily',
+                      noteZh: '',
+                      noteEn: '',
+                      rows: [{ variant: '', time: '0600 - 0000', headway: '15 - 20', noService: false }],
+                  },
+              ];
+
+        const octopusFares = Array.isArray(b.octopusFares)
+            ? b.octopusFares
+                  .map(item => ({
+                      labelZh: String(item?.labelZh ?? ''),
+                      labelEn: String(item?.labelEn ?? ''),
+                      fare: String(item?.fare ?? ''),
+                  }))
+                  .filter(item => item.labelZh || item.labelEn || item.fare)
+            : [];
+
+        const validId = id => Boolean(id && stnList[id] && id !== 'linestart' && id !== 'lineend');
+        const variants = Array.isArray(b.variants)
+            ? b.variants
+                  .slice(0, 5)
+                  .map((v, idx) => ({
+                      id: String(v?.id || idx + 1),
+                      stopIds: Array.isArray(v?.stopIds) ? v.stopIds.filter(validId) : [],
+                  }))
+                  .filter(v => v.stopIds.length > 0)
+            : [];
+
+        return {
+            routeNumber: String(b.routeNumber ?? ''),
+            routeDisplayMode,
+            badgeColorMode,
+            badgeBg: String(b.badgeBg || '#005bac'),
+            badgeFg: String(b.badgeFg || '#ffffff'),
+            themeTone: b.themeTone === 'yellow' ? 'yellow' : 'blue',
+            destZh: String(b.destZh ?? ''),
+            destEn: String(b.destEn ?? ''),
+            viaZh: String(b.viaZh ?? ''),
+            viaEn: String(b.viaEn ?? ''),
+            sloganZh: String(b.sloganZh ?? ''),
+            sloganEn: String(b.sloganEn ?? ''),
+            splitThreshold: Math.max(8, Math.min(40, Number(b.splitThreshold ?? 22))),
+            timetableOriginZh: String(b.timetableOriginZh ?? ''),
+            timetableOriginEn: String(b.timetableOriginEn ?? ''),
+            timetableGroups,
+            timetableRemarksZh: String(b.timetableRemarksZh ?? ''),
+            timetableRemarksEn: String(b.timetableRemarksEn ?? ''),
+            octopusFares,
+            effectiveDateZh:
+                b.effectiveDateZh !== undefined ? String(b.effectiveDateZh) : '二零二六年十月十二日起生效，直至另行通告',
+            effectiveDateEn:
+                b.effectiveDateEn !== undefined
+                    ? String(b.effectiveDateEn)
+                    : 'Effective from 12 October 2026 until further notice',
+            website: b.website !== undefined ? String(b.website) : 'crystoria.24x7.hk',
+            hotline: b.hotline !== undefined ? String(b.hotline) : '0258 0258',
+            variants,
+        };
+    }
+
+    /**
+     * Build a non-destructive railway-only view of stn_list with Citybus highway fake stops
+     * and bus-only variant stops spliced out so MTR/KCRC layouts & maps ignore them cleanly.
+     */
+    function buildRailwayViewStnList(stnList) {
+        if (!stnList) return stnList;
+        const hiddenIds = new Set(
+            Object.keys(stnList).filter(
+                id => id !== 'linestart' && id !== 'lineend' && (stnList[id]?.bus?.isHighway || stnList[id]?.bus?.busOnly)
+            )
+        );
+        if (hiddenIds.size === 0) return stnList;
+
+        const out = cloneDeep(stnList);
+        hiddenIds.forEach(hid => {
+            const node = out[hid];
+            if (!node) return;
+            const parents = (node.parents || []).filter(p => p && p !== hid && out[p]);
+            const children = (node.children || []).filter(c => c && c !== hid && out[c]);
+            parents.forEach(pId => {
+                const p = out[pId];
+                if (!p) return;
+                const idx = p.children.indexOf(hid);
+                const toInsert = children.filter(cId => !p.children.includes(cId) && cId !== pId);
+                if (idx >= 0) p.children.splice(idx, 1, ...toInsert);
+                else toInsert.forEach(cId => p.children.push(cId));
+                if (p.branch?.right?.[1] === hid) {
+                    if (children[0]) p.branch.right = [p.branch.right[0], children[0]];
+                    else delete p.branch.right;
+                }
+            });
+            children.forEach(cId => {
+                const c = out[cId];
+                if (!c) return;
+                const idx = c.parents.indexOf(hid);
+                const toInsert = parents.filter(pId => !c.parents.includes(pId) && pId !== cId);
+                if (idx >= 0) c.parents.splice(idx, 1, ...toInsert);
+                else toInsert.forEach(pId => c.parents.push(pId));
+                if (c.branch?.left?.[1] === hid) {
+                    if (parents[0]) c.branch.left = [c.branch.left[0], parents[0]];
+                    else delete c.branch.left;
+                }
+            });
+            delete out[hid];
+        });
+        return out;
     }
 
     function normalizeParam(rawInput) {
@@ -230,7 +407,7 @@
             ],
             headerColor: raw.headerColor || '#123254',
             bgColor: raw.bgColor || '#ffffff',
-            styleSystem: raw.styleSystem === 'kcrc' ? 'kcrc' : 'mtr',
+            styleSystem: ['mtr', 'kcrc', 'citybus'].includes(raw.styleSystem) ? raw.styleSystem : 'mtr',
             zhFont: raw.zhFont === 'mtrsung' ? 'mtrsung' : 'dfplisong',
             headerMode,
             showTopLeftLineName:
@@ -275,6 +452,7 @@
             direction: ['r', 'l', 'none'].includes(raw.direction) ? raw.direction : 'r',
             current_stn_idx: currentStnIdx,
             stn_list: stnList,
+            bus: normalizeBusConfig(raw.bus, raw.styleSystem, stnList),
         };
     }
 
@@ -938,6 +1116,7 @@
     global.VRMG_GRAPH = {
         StationState,
         normalizeParam,
+        buildRailwayViewStnList,
         getBranches,
         analyzeBranches,
         getRoutes,
@@ -951,6 +1130,8 @@
         getEdgeBranchCapabilities,
         addTerminalForkOnEdge,
         addMidSidingBetweenEdges,
+        createBlankStation,
+        makeUniqueStationId,
         cloneDeep,
     };
 })(window);

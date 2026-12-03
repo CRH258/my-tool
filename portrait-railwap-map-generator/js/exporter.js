@@ -8,6 +8,24 @@
     function buildExportFontRules(styleSystem, zhFont, existingCss) {
         const bundled = global.VRMG_BUNDLED_FONTS || {};
         const rules = [];
+        if (styleSystem === 'citybus') {
+            if (bundled.liheiPro && !/'LiHei Pro'[^}]*data:font/i.test(existingCss)) {
+                rules.push(`@font-face { font-family: 'LiHei Pro'; font-weight: 400; src: url('${bundled.liheiPro}'); }`);
+            }
+            if (bundled.gillSansRegular && !/'Gill Sans Citybus'[^}]*400[^}]*data:font/i.test(existingCss)) {
+                rules.push(`@font-face { font-family: 'Gill Sans Citybus'; font-weight: 400; src: url('${bundled.gillSansRegular}'); }`);
+            }
+            if (bundled.gillSansBold && !/'Gill Sans Citybus'[^}]*700[^}]*data:font/i.test(existingCss)) {
+                rules.push(`@font-face { font-family: 'Gill Sans Citybus'; font-weight: 700; src: url('${bundled.gillSansBold}'); }`);
+            }
+            if (bundled.robotoCondensedMedium && !/'Roboto Condensed Citybus'[^}]*data:font/i.test(existingCss)) {
+                rules.push(`@font-face { font-family: 'Roboto Condensed Citybus'; font-weight: 400; src: url('${bundled.robotoCondensedMedium}'); }`);
+            }
+            if (bundled.sfProExpandedHeavy && !/'SF Pro Expanded Citybus'[^}]*data:font/i.test(existingCss)) {
+                rules.push(`@font-face { font-family: 'SF Pro Expanded Citybus'; font-weight: 400; src: url('${bundled.sfProExpandedHeavy}'); }`);
+            }
+            return rules.join('\n');
+        }
         if (styleSystem === 'kcrc') {
             if (bundled.mheihkMedium && !/font-weight:\s*500[^}]*MHeiHK/.test(existingCss) && !/MHeiHK[^}]*500/.test(existingCss)) {
                 rules.push(`@font-face { font-family: 'MHeiHK'; font-weight: 500; src: url('${bundled.mheihkMedium}'); }`);

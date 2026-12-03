@@ -13,6 +13,9 @@
         lastUseU: null,
         lastDir: null,
         lastCurStn: null,
+        lastStyleSystem: null,
+        railCanvas: { width: 1543, height: 3375 },
+        busSelectedVariant: 0,
         autoDualPlat: false,
         prevSinglePlatNums: null,
         selectedStnId: '',
@@ -55,6 +58,11 @@
         tungchung: global.VRMG_PRESETS.PRESET_TUNG_CHUNG,
         tcl_2036: global.VRMG_PRESETS.PRESET_TCL_2036,
         ael: global.VRMG_PRESETS.PRESET_AIRPORT_EXPRESS,
+        citybus_85_north: global.VRMG_PRESETS.PRESET_CITYBUS_85_NORTH,
+        citybus_85_south: global.VRMG_PRESETS.PRESET_CITYBUS_85_SOUTH,
+        citybus_b14: global.VRMG_PRESETS.PRESET_CITYBUS_B14,
+        citybus_50m: global.VRMG_PRESETS.PRESET_CITYBUS_50M,
+        citybus_b13: global.VRMG_PRESETS.PRESET_CITYBUS_B13,
     });
 
     const $ = sel => document.querySelector(sel);
@@ -205,11 +213,44 @@
         }
         const prevDir = state.lastDir;
         const prevStn = state.lastCurStn;
+        const prevStyle = state.lastStyleSystem;
         const norm = global.VRMG_GRAPH.normalizeParam(newParam);
+        const isBus = norm.styleSystem === 'citybus';
+
+        // Remember railway canvas dimensions when entering Citybus A4 mode, and restore on return
+        if (isBus) {
+            if (prevStyle && prevStyle !== 'citybus' && state.param?.canvas) {
+                state.railCanvas = {
+                    width: state.param.canvas.width || 1543,
+                    height: state.param.canvas.height || 3375,
+                };
+            }
+            norm.canvas.width = global.VRMG_CITYBUS?.A4_WIDTH || 1754;
+            norm.canvas.height = global.VRMG_CITYBUS?.A4_HEIGHT || 2480;
+            norm.canvas.count = 1;
+        } else {
+            if (prevStyle === 'citybus' && norm.canvas.width === 1754 && norm.canvas.height === 2480) {
+                norm.canvas.width = state.railCanvas.width || 1543;
+                norm.canvas.height = state.railCanvas.height || 3375;
+            } else {
+                state.railCanvas = {
+                    width: norm.canvas.width || 1543,
+                    height: norm.canvas.height || 3375,
+                };
+            }
+            // Railway mode never activates highway / busOnly stops
+            if (norm.current_stn_idx) {
+                const curSt = norm.stn_list[norm.current_stn_idx];
+                if (!curSt || curSt.bus?.isHighway || curSt.bus?.busOnly) {
+                    norm.current_stn_idx = '';
+                }
+            }
+        }
+        state.lastStyleSystem = norm.styleSystem;
 
         // Smart dual platform numbering: selecting any station under 全線亮色 auto-sets platforms 1 & 2,
         // and restores previous single-direction platform(s) if switching back without manual override.
-        if (prevDir !== null && !opts.manualPlatEdit && !opts.resetSmartPlat) {
+        if (!isBus && prevDir !== null && !opts.manualPlatEdit && !opts.resetSmartPlat) {
             const wasDual = Boolean(prevStn) && prevDir === 'none';
             const isDual = Boolean(norm.current_stn_idx) && norm.direction === 'none';
             if (!wasDual && isDual) {
@@ -232,14 +273,22 @@
         const useU = global.VRMG_LAYOUT.detectUseU(norm);
         if (useU) {
             norm.layout.upwardActive = false;
-        } else if (!opts.manualUpwardToggle && state.lastUseU !== false) {
+        } else if (!isBus && !opts.manualUpwardToggle && state.lastUseU !== false) {
             norm.layout.upwardActive = true;
         }
         state.lastUseU = useU;
         state.param = norm;
         const { all } = global.VRMG_GRAPH.getOrderedStations(state.param.stn_list);
-        if (!state.selectedStnId || !state.param.stn_list[state.selectedStnId]) {
-            state.selectedStnId = all[0] || '';
+        const selSt = state.selectedStnId ? state.param.stn_list[state.selectedStnId] : null;
+        if (!selSt || (!isBus && (selSt.bus?.isHighway || selSt.bus?.busOnly))) {
+            const firstValid = isBus
+                ? all[0] || ''
+                : all.find(id => !state.param.stn_list[id]?.bus?.isHighway && !state.param.stn_list[id]?.bus?.busOnly) || '';
+            state.selectedStnId = firstValid;
+        }
+        if (isBus) {
+            const varCount = Math.max(1, (state.param.bus?.variants || []).length);
+            if (state.busSelectedVariant >= varCount) state.busSelectedVariant = 0;
         }
         saveParam();
         syncControlsFromParam();
@@ -257,22 +306,67 @@
         $('#inp-header-color').value = p.headerColor;
         $('#inp-bg-color').value = p.bgColor;
 
-        const styleSys = p.styleSystem === 'kcrc' ? 'kcrc' : 'mtr';
+        const styleSys = p.styleSystem === 'citybus' ? 'citybus' : p.styleSystem === 'kcrc' ? 'kcrc' : 'mtr';
+        const isBus = styleSys === 'citybus';
+        document.body.classList.toggle('mode-citybus', isBus);
+
         $$('#style-switch .style-opt').forEach(btn => {
             const on = btn.dataset.style === styleSys;
             btn.classList.toggle('active', on);
             btn.setAttribute('aria-checked', on ? 'true' : 'false');
         });
-        document.title = `直式路線圖生成器 — ${styleSys === 'kcrc' ? '九鐵 Style' : '港鐵 Style'}`;
+        document.title = `直式路線圖生成器 — ${isBus ? '城巴 Style' : styleSys === 'kcrc' ? '九鐵 Style' : '港鐵 Style'}`;
 
+        const badgeCol = isBus && global.VRMG_CITYBUS ? global.VRMG_CITYBUS.resolveBadgeColors(p) : null;
         const swatch = $('#preset-picker-swatch');
         const labelEl = $('#preset-picker-label');
-        if (swatch) swatch.style.background = p.theme?.[2] || '#b5bd00';
+        if (swatch) swatch.style.background = (isBus ? badgeCol?.bg : p.theme?.[2]) || '#b5bd00';
         if (labelEl) {
             const cat = global.VRMG_PRESETS.PRESET_CATALOG || [];
             const selKey = $('#sel-preset')?.value || '';
             const hit = cat.find(c => c.id === selKey && c.zh === p.line_name[0]);
-            labelEl.textContent = hit ? (hit.dirZh ? `${hit.zh}（${hit.dirZh}）` : hit.zh) : p.line_name[0] || '選擇範本';
+            if (hit) {
+                labelEl.textContent = hit.dirZh ? `${hit.zh}（${hit.dirZh}）` : hit.zh;
+            } else if (isBus && p.bus?.routeNumber) {
+                labelEl.textContent = `城巴 ${p.bus.routeNumber}${p.bus.destZh ? `（往${p.bus.destZh}）` : ''}`;
+            } else {
+                labelEl.textContent = p.line_name[0] || '選擇範本';
+            }
+        }
+
+        // Sync Citybus-only Tab 1 controls
+        const bus = p.bus || {};
+        if ($('#inp-bus-route-num')) $('#inp-bus-route-num').value = bus.routeNumber || '';
+        if ($('#sel-bus-display-mode')) {
+            $('#sel-bus-display-mode').value = bus.routeDisplayMode || 'name';
+            syncSegSwitch('sel-bus-display-mode');
+        }
+        if ($('#sel-bus-tone')) {
+            $('#sel-bus-tone').value = bus.themeTone === 'yellow' ? 'yellow' : 'blue';
+            syncSegSwitch('sel-bus-tone');
+        }
+        $$('#bus-badge-presets .bus-preset-chip').forEach(chip => {
+            const on = bus.badgeColorMode === chip.dataset.preset;
+            chip.classList.toggle('active', on);
+        });
+        if ($('#inp-bus-dest-zh')) $('#inp-bus-dest-zh').value = bus.destZh || '';
+        if ($('#inp-bus-dest-en')) $('#inp-bus-dest-en').value = bus.destEn || '';
+        if ($('#inp-bus-via-zh')) $('#inp-bus-via-zh').value = bus.viaZh || '';
+        if ($('#inp-bus-via-en')) $('#inp-bus-via-en').value = bus.viaEn || '';
+        if ($('#inp-bus-slogan-zh')) $('#inp-bus-slogan-zh').value = bus.sloganZh || '';
+        if ($('#inp-bus-slogan-en')) $('#inp-bus-slogan-en').value = bus.sloganEn || '';
+        if ($('#inp-bus-split-threshold')) $('#inp-bus-split-threshold').value = bus.splitThreshold || 22;
+        if ($('#inp-bus-tt-origin-zh')) $('#inp-bus-tt-origin-zh').value = bus.timetableOriginZh || '';
+        if ($('#inp-bus-tt-origin-en')) $('#inp-bus-tt-origin-en').value = bus.timetableOriginEn || '';
+        if ($('#inp-bus-tt-rem-zh')) $('#inp-bus-tt-rem-zh').value = bus.timetableRemarksZh || '';
+        if ($('#inp-bus-tt-rem-en')) $('#inp-bus-tt-rem-en').value = bus.timetableRemarksEn || '';
+        if ($('#inp-bus-eff-zh')) $('#inp-bus-eff-zh').value = bus.effectiveDateZh || '';
+        if ($('#inp-bus-eff-en')) $('#inp-bus-eff-en').value = bus.effectiveDateEn || '';
+        if ($('#inp-bus-website')) $('#inp-bus-website').value = bus.website || '';
+        if ($('#inp-bus-hotline')) $('#inp-bus-hotline').value = bus.hotline || '';
+        if (isBus) {
+            renderBusTimetableEditor();
+            renderBusOctopusEditor();
         }
 
         const zhFontSel = $('#sel-zh-font');
@@ -385,6 +479,7 @@
         curSel.innerHTML = `<option value="">（無 — 全覽模式 / 顯示全部轉乘）</option>`;
         all.forEach((id, i) => {
             const st = p.stn_list[id];
+            if (st?.bus?.isHighway || st?.bus?.busOnly) return;
             const opt = document.createElement('option');
             opt.value = id;
             opt.textContent = `${i + 1}. ${st.localisedName.zh} (${st.localisedName.en})`;
@@ -428,8 +523,106 @@
         if (ta) ta.value = JSON.stringify(state.param, null, 2);
     }
 
+    function renderBusTimetableEditor() {
+        const box = $('#bus-tt-groups-list');
+        if (!box || !state.param?.bus) return;
+        const groups = state.param.bus.timetableGroups || [];
+        box.innerHTML = '';
+        if (!groups.length) {
+            box.innerHTML = '<div class="muted">尚未加入時間表，按右上角「+ 新增時段組」建立。</div>';
+            return;
+        }
+        groups.forEach((grp, gIdx) => {
+            const card = document.createElement('div');
+            card.className = 'bus-tt-group';
+            card.innerHTML = `
+                <div class="row-actions" style="justify-content:space-between;">
+                    <span class="muted" style="font-weight:700;color:#e4e4e7;">時段組 #${gIdx + 1}</span>
+                    <button type="button" class="btn-xs btn-danger tt-del-grp">刪除組</button>
+                </div>
+                <div class="row-2">
+                    <input type="text" class="tt-title-zh" value="${escapeAttr(grp.titleZh)}" placeholder="如 每日 / 星期一至五" />
+                    <input type="text" class="tt-title-en" value="${escapeAttr(grp.titleEn)}" placeholder="e.g. Daily / Mon - Fri" />
+                </div>
+                <div class="row-2">
+                    <input type="text" class="tt-note-zh" value="${escapeAttr(grp.noteZh)}" placeholder="組頂說明中文（可選）" />
+                    <input type="text" class="tt-note-en" value="${escapeAttr(grp.noteEn)}" placeholder="Group header note EN" />
+                </div>
+                <div class="tt-rows-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+                <button type="button" class="btn-xs tt-add-row" style="align-self:flex-start;">+ 新增班次行</button>
+            `;
+            card.querySelector('.tt-del-grp').onclick = () => {
+                groups.splice(gIdx, 1);
+                setParam(state.param);
+            };
+            card.querySelector('.tt-title-zh').onchange = e => { grp.titleZh = e.target.value; setParam(state.param); };
+            card.querySelector('.tt-title-en').onchange = e => { grp.titleEn = e.target.value; setParam(state.param); };
+            card.querySelector('.tt-note-zh').onchange = e => { grp.noteZh = e.target.value; setParam(state.param); };
+            card.querySelector('.tt-note-en').onchange = e => { grp.noteEn = e.target.value; setParam(state.param); };
+
+            const rowsBox = card.querySelector('.tt-rows-list');
+            (grp.rows || []).forEach((row, rIdx) => {
+                const rEl = document.createElement('div');
+                rEl.className = 'bus-tt-row';
+                rEl.innerHTML = `
+                    <select class="tt-row-var" title="班次標記">
+                        <option value="">無</option>
+                        <option value="1">①</option>
+                        <option value="2">②</option>
+                        <option value="3">③</option>
+                        <option value="4">④</option>
+                        <option value="5">⑤</option>
+                    </select>
+                    <input type="text" class="tt-row-time" value="${escapeAttr(row.time)}" placeholder="0600 - 0900" />
+                    <input type="text" class="tt-row-hw" value="${escapeAttr(row.headway)}" placeholder="15 - 20" ${row.noService ? 'disabled' : ''} />
+                    <label class="inline-chk" style="font-size:10px;gap:2px;white-space:nowrap;" title="紅字「不設服務」"><input type="checkbox" class="tt-row-ns" ${row.noService ? 'checked' : ''} />停</label>
+                    <button type="button" class="btn-xs btn-danger tt-del-row">✕</button>
+                `;
+                rEl.querySelector('.tt-row-var').value = row.variant || '';
+                rEl.querySelector('.tt-row-var').onchange = e => { row.variant = e.target.value; setParam(state.param); };
+                rEl.querySelector('.tt-row-time').onchange = e => { row.time = e.target.value; setParam(state.param); };
+                rEl.querySelector('.tt-row-hw').onchange = e => { row.headway = e.target.value; setParam(state.param); };
+                rEl.querySelector('.tt-row-ns').onchange = e => { row.noService = e.target.checked; setParam(state.param); };
+                rEl.querySelector('.tt-del-row').onclick = () => { grp.rows.splice(rIdx, 1); setParam(state.param); };
+                rowsBox.appendChild(rEl);
+            });
+            card.querySelector('.tt-add-row').onclick = () => {
+                grp.rows.push({ variant: '', time: '0900 - 1800', headway: '20', noService: false });
+                setParam(state.param);
+            };
+            box.appendChild(card);
+        });
+    }
+
+    function renderBusOctopusEditor() {
+        const box = $('#bus-oct-list');
+        if (!box || !state.param?.bus) return;
+        const list = state.param.bus.octopusFares || [];
+        box.innerHTML = '';
+        if (!list.length) {
+            box.innerHTML = '<div class="muted">留空將自動隱藏八達通雙向分段收費表。</div>';
+            return;
+        }
+        list.forEach((item, idx) => {
+            const rEl = document.createElement('div');
+            rEl.className = 'bus-oct-row';
+            rEl.innerHTML = `
+                <input type="text" class="oct-zh" value="${escapeAttr(item.labelZh)}" placeholder="中文路段說明" />
+                <input type="text" class="oct-en" value="${escapeAttr(item.labelEn)}" placeholder="English section" />
+                <input type="text" class="oct-fare" value="${escapeAttr(item.fare)}" placeholder="10.5" />
+                <button type="button" class="btn-xs btn-danger oct-del">✕</button>
+            `;
+            rEl.querySelector('.oct-zh').onchange = e => { item.labelZh = e.target.value; setParam(state.param); };
+            rEl.querySelector('.oct-en').onchange = e => { item.labelEn = e.target.value; setParam(state.param); };
+            rEl.querySelector('.oct-fare').onchange = e => { item.fare = e.target.value; setParam(state.param); };
+            rEl.querySelector('.oct-del').onclick = () => { list.splice(idx, 1); setParam(state.param); };
+            box.appendChild(rEl);
+        });
+    }
+
     function renderAll() {
         const p = state.param;
+        const isBus = p.styleSystem === 'citybus';
         const viewport = $('#viewport');
         const prevScrollTop = viewport ? viewport.scrollTop : 0;
         const container = $('#canvas-stage');
@@ -437,12 +630,12 @@
         state.lastRenderedSvgs = [];
 
         const { main, all } = global.VRMG_GRAPH.getOrderedStations(p.stn_list);
-        const count = p.canvas.count || 1;
+        const count = isBus ? 1 : p.canvas.count || 1;
         const infos = [];
 
         if (count === 1) {
             const { svg, layout } = global.VRMG_RENDERER.renderCanvas(p, {
-                currentStationId: p.current_stn_idx,
+                currentStationId: isBus ? '' : p.current_stn_idx,
                 assets: state.assets,
             });
             mountCanvasCard(container, svg, '', layout);
@@ -482,7 +675,11 @@
 
         let curZh = '全覽圖';
         let curEn = 'Full View';
-        if (count > 1) {
+        if (isBus) {
+            const bNum = (p.bus?.routeNumber || '').trim();
+            curZh = bNum ? `城巴 ${bNum}` : p.line_name[0] || '城巴乳豬紙';
+            curEn = (p.bus?.destZh ? `往 ${p.bus.destZh}` : '') || p.line_name[1] || 'Citybus';
+        } else if (count > 1) {
             curZh = `多畫布（${count} 張）`;
             curEn = `${count} Canvases`;
         } else if (p.current_stn_idx) {
@@ -505,7 +702,8 @@
         const lineStrip = document.createElement('div');
         lineStrip.className = 'status-cur-line';
         lineStrip.id = 'status-cur-line';
-        lineStrip.style.background = p.theme?.[2] || '#378abc';
+        lineStrip.style.background =
+            (isBus && global.VRMG_CITYBUS ? global.VRMG_CITYBUS.resolveBadgeColors(p).bg : p.theme?.[2]) || '#378abc';
         rightPill.appendChild(lineStrip);
 
         statusBar.appendChild(rightPill);
@@ -539,6 +737,13 @@
     }
 
     function formatLayoutInfo(layout, p) {
+        if (p.styleSystem === 'citybus') {
+            const colTxt = layout.mode === 'citybus-2col' ? 'A4 雙欄乳豬紙' : 'A4 單欄乳豬紙';
+            const nStn = layout.orderedIds?.length || 0;
+            const nVar = layout.variants?.length || 1;
+            const varTxt = nVar >= 2 ? `<span>${nVar} 條平行班次</span>` : '';
+            return `<span><strong>城巴 Style · ${colTxt}</strong></span><span>畫布 ${p.canvas.width}×${p.canvas.height}px</span><span>共 ${nStn} 站</span>${varTxt}`;
+        }
         const styleTxt = p.styleSystem === 'kcrc' ? '九鐵 Style' : '港鐵 Style';
         const modeTxt = layout.mode === 'u' ? 'U 型佈局' : '直式佈局';
         const scalePct = Math.round(layout.scale * 100);
@@ -585,6 +790,13 @@
             if (!stnId) return;
             elNode.style.cursor = 'pointer';
             elNode.addEventListener('click', e => {
+                if (state.param.styleSystem === 'citybus') {
+                    state.selectedStnId = stnId;
+                    closeNodeEdgeMenu();
+                    renderStationListAndEditor();
+                    requestAnimationFrame(() => scrollNodeCardIntoView(stnId));
+                    return;
+                }
                 if (e.detail >= 2) {
                     clearPendingClick();
                     return;
@@ -601,6 +813,7 @@
                 }, 220);
             });
             elNode.addEventListener('dblclick', e => {
+                if (state.param.styleSystem === 'citybus') return;
                 e.preventDefault();
                 clearPendingClick();
                 const curDir = state.param.direction || 'r';
@@ -689,17 +902,20 @@
         const dockHead = $('#node-editor-card .node-ed-head');
         const modalPickHost = $('#node-modal-pick-host');
         const banner = $('#node-pick-banner');
+        const varBar = $('#bus-variant-bar');
         const vp = $('#node-graph-viewport');
         if (!modal || !dockHost || !modalBody || !vp) return;
 
         state.nodeExpanded = Boolean(open);
         closeNodeEdgeMenu();
         if (state.nodeExpanded) {
+            if (varBar && modalPickHost) modalPickHost.appendChild(varBar);
             if (banner && modalPickHost) modalPickHost.appendChild(banner);
             modalBody.appendChild(vp);
             modal.style.display = 'flex';
         } else {
             if (banner && dockHead) dockHead.after(banner);
+            if (varBar && dockHead) dockHead.after(varBar);
             dockHost.appendChild(vp);
             modal.style.display = 'none';
         }
@@ -1035,8 +1251,316 @@
         requestAnimationFrame(() => scrollNodeCardIntoView(newId));
     }
 
+    const CIRCLED_NUMS = ['①', '②', '③', '④', '⑤'];
+
+    function renderBusVariantBar() {
+        const bar = $('#bus-variant-bar');
+        const p = state.param;
+        if (!bar || !p || p.styleSystem !== 'citybus' || !global.VRMG_CITYBUS) return;
+        const { variants } = global.VRMG_CITYBUS.resolveBusTopology(p);
+        if (state.busSelectedVariant >= variants.length) state.busSelectedVariant = 0;
+
+        bar.innerHTML = '';
+        variants.forEach((v, idx) => {
+            const chip = document.createElement('span');
+            chip.className = 'bus-var-chip' + (idx === state.busSelectedVariant ? ' active' : '');
+            chip.dataset.vIdx = String(idx);
+            const lbl = idx === 0 ? `${CIRCLED_NUMS[0]} 主線` : `${CIRCLED_NUMS[idx] || idx + 1} 班次`;
+            chip.innerHTML = `<span>${lbl} (${v.stopIds.length}站)</span>`;
+            chip.onclick = () => {
+                state.busSelectedVariant = idx;
+                renderBusVariantBar();
+                renderCitybusNodeGraph();
+                renderSingleStationEditor();
+            };
+            if (idx > 0) {
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'bus-var-del';
+                del.title = `刪除班次 ${CIRCLED_NUMS[idx]}`;
+                del.textContent = '✕';
+                del.onclick = ev => {
+                    ev.stopPropagation();
+                    if (global.VRMG_CITYBUS.deleteBusVariant(state.param, idx)) {
+                        if (state.busSelectedVariant >= idx) state.busSelectedVariant = Math.max(0, state.busSelectedVariant - 1);
+                        setParam(state.param);
+                        showToast(`已刪除班次 ${CIRCLED_NUMS[idx]}`);
+                    }
+                };
+                chip.appendChild(del);
+            }
+            bar.appendChild(chip);
+        });
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.id = 'btn-bus-clone-variant';
+        addBtn.className = 'btn-xs btn-primary';
+        addBtn.style.marginLeft = 'auto';
+        addBtn.disabled = variants.length >= 5;
+        addBtn.textContent = variants.length >= 5 ? '已達上限 (5)' : '＋ 複製 ① 新增特別班次';
+        addBtn.onclick = () => {
+            const newIdx = global.VRMG_CITYBUS.cloneMainVariant(state.param);
+            if (newIdx !== null) {
+                state.busSelectedVariant = newIdx;
+                setParam(state.param);
+                showToast(`已建立平行班次 ${CIRCLED_NUMS[newIdx]}（可獨立飛站或加站）`);
+            }
+        };
+        bar.appendChild(addBtn);
+    }
+
+    function openBusEdgeMenu(vIdx, insertPos, anchorEl) {
+        const menu = $('#node-edge-menu');
+        if (!menu || !global.VRMG_CITYBUS) return;
+        menu.innerHTML = '';
+
+        const addItem = (icon, text, hint, handler) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'node-menu-item';
+            btn.innerHTML = `<span>${icon}</span><span>${text}</span>${hint ? `<span class="node-menu-hint">${hint}</span>` : ''}`;
+            btn.onclick = ev => {
+                ev.stopPropagation();
+                closeNodeEdgeMenu();
+                handler();
+            };
+            menu.appendChild(btn);
+        };
+
+        const varHint = (state.param.bus?.variants?.length || 1) >= 2 ? `班次 ${CIRCLED_NUMS[vIdx]}` : '';
+        addItem('＋', '在此插入巴士站', varHint, () => {
+            const newId = global.VRMG_CITYBUS.insertStopInVariant(state.param, vIdx, insertPos, { isHighway: false });
+            if (!newId) return;
+            state.selectedStnId = newId;
+            state.busSelectedVariant = vIdx;
+            setParam(state.param);
+            requestAnimationFrame(() => scrollNodeCardIntoView(newId));
+        });
+        addItem('🛣', '在此插入公路 / 隧道', '僅城巴顯示', () => {
+            const newId = global.VRMG_CITYBUS.insertStopInVariant(state.param, vIdx, insertPos, { isHighway: true });
+            if (!newId) return;
+            state.selectedStnId = newId;
+            state.busSelectedVariant = vIdx;
+            setParam(state.param);
+            requestAnimationFrame(() => scrollNodeCardIntoView(newId));
+        });
+
+        menu.classList.add('open');
+        const rect = anchorEl.getBoundingClientRect();
+        const mw = menu.offsetWidth || 195;
+        const mh = menu.offsetHeight || 88;
+        const x = Math.min(window.innerWidth - mw - 10, Math.max(10, rect.right + 6));
+        const y = Math.min(window.innerHeight - mh - 10, Math.max(10, rect.top - 6));
+        menu.style.left = `${x}px`;
+        menu.style.top = `${y}px`;
+    }
+
+    function renderCitybusNodeGraph() {
+        const p = state.param;
+        const CB = global.VRMG_CITYBUS;
+        const vp = $('#node-graph-viewport');
+        const stage = $('#node-graph-stage');
+        const svgEl = $('#node-graph-svg');
+        const nodesEl = $('#node-graph-nodes');
+        const banner = $('#node-pick-banner');
+        if (!p || !CB || !vp || !stage || !svgEl || !nodesEl) return;
+
+        renderBusVariantBar();
+        if (banner) banner.classList.remove('active');
+
+        const prevScrollTop = vp.scrollTop;
+        const prevScrollLeft = vp.scrollLeft;
+
+        const { unifiedIds, variants } = CB.resolveBusTopology(p);
+        const tone = p.bus?.themeTone === 'yellow' ? 'yellow' : 'blue';
+        const palette = CB.TONE_PALETTES[tone] || CB.TONE_PALETTES.blue;
+        const lineColor = palette.line;
+        const nCols = variants.length;
+        const multiCol = nCols >= 2;
+        const cardW = multiCol ? (nCols >= 4 ? 118 : 134) : 196;
+        const cardH = 44;
+        const colPitch = cardW + 22;
+        const rowPitch = 76;
+        const padX = 18;
+        const headH = multiCol ? 28 : 0;
+        const topStubH = 34;
+        const botStubH = 34;
+
+        const stageW = Math.ceil(padX * 2 + nCols * cardW + Math.max(0, nCols - 1) * 22);
+        const stageH = Math.ceil(headH + topStubH + Math.max(1, unifiedIds.length) * rowPitch + botStubH + 14);
+
+        if ($('#node-stn-count')) {
+            $('#node-stn-count').textContent = multiCol
+                ? `(${unifiedIds.length} 站 · ${nCols} 班次)`
+                : `(${unifiedIds.length} 站)`;
+        }
+
+        stage.style.width = `${stageW}px`;
+        stage.style.height = `${stageH}px`;
+        stage.dataset.w = String(stageW);
+        stage.dataset.h = String(stageH);
+        svgEl.setAttribute('width', stageW);
+        svgEl.setAttribute('height', stageH);
+        svgEl.setAttribute('viewBox', `0 0 ${stageW} ${stageH}`);
+        svgEl.innerHTML = '';
+        nodesEl.innerHTML = '';
+
+        const rowIndexMap = new Map();
+        unifiedIds.forEach((id, rIdx) => rowIndexMap.set(id, rIdx));
+        const colCenterX = cIdx => padX + cardW / 2 + cIdx * colPitch;
+        const rowCenterY = rIdx => headH + topStubH + cardH / 2 + rIdx * rowPitch;
+
+        const addWire = (x1, y1, x2, y2, dashed = false) => {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', `M ${x1},${y1} L ${x2},${y2}`);
+            path.setAttribute('class', `node-wire${dashed ? ' siding' : ''}`);
+            path.setAttribute('stroke', lineColor);
+            svgEl.appendChild(path);
+        };
+
+        const addPlusBtn = (cx, cy, vIdx, insertPos, title) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'node-edge-plus';
+            btn.style.left = `${+cx.toFixed(1)}px`;
+            btn.style.top = `${+cy.toFixed(1)}px`;
+            btn.dataset.busVar = String(vIdx);
+            btn.dataset.busInsertPos = String(insertPos);
+            btn.textContent = '+';
+            btn.title = title;
+            btn.setAttribute('aria-label', title);
+            btn.onclick = ev => {
+                ev.stopPropagation();
+                openBusEdgeMenu(vIdx, insertPos, btn);
+            };
+            nodesEl.appendChild(btn);
+        };
+
+        variants.forEach((v, vIdx) => {
+            const cx = colCenterX(vIdx);
+            if (multiCol) {
+                const hd = document.createElement('div');
+                hd.className = 'bus-col-head';
+                hd.style.left = `${+cx.toFixed(1)}px`;
+                hd.style.top = '4px';
+                hd.textContent = vIdx === 0 ? `${CIRCLED_NUMS[0]} 主線` : `${CIRCLED_NUMS[vIdx] || vIdx + 1} 班次`;
+                nodesEl.appendChild(hd);
+            }
+
+            const servedRows = v.stopIds
+                .map((sid, posIdx) => ({ sid, posIdx, rIdx: rowIndexMap.get(sid) }))
+                .filter(item => item.rIdx !== undefined);
+
+            if (servedRows.length) {
+                // Top stub
+                const firstY = rowCenterY(servedRows[0].rIdx) - cardH / 2;
+                addWire(cx, firstY - 26, cx, firstY);
+                addPlusBtn(cx, firstY - 20, vIdx, 0, `於班次 ${CIRCLED_NUMS[vIdx]} 起點前插入站點或公路`);
+
+                // Consecutive links
+                for (let k = 0; k < servedRows.length - 1; k++) {
+                    const y1 = rowCenterY(servedRows[k].rIdx) + cardH / 2;
+                    const y2 = rowCenterY(servedRows[k + 1].rIdx) - cardH / 2;
+                    addWire(cx, y1, cx, y2);
+                    // Put plus button directly below upper card when spanning skipped rows so skip pills never collide
+                    const spanRows = servedRows[k + 1].rIdx - servedRows[k].rIdx;
+                    const plusY = spanRows > 1 ? y1 + (rowPitch - cardH) / 2 : (y1 + y2) / 2;
+                    addPlusBtn(cx, plusY, vIdx, k + 1, `於此連線插入站點或公路`);
+                }
+
+                // Bottom stub
+                const lastY = rowCenterY(servedRows[servedRows.length - 1].rIdx) + cardH / 2;
+                addWire(cx, lastY, cx, lastY + 26);
+                addPlusBtn(cx, lastY + 20, vIdx, v.stopIds.length, `於班次 ${CIRCLED_NUMS[vIdx]} 尾端延伸站點或公路`);
+            } else {
+                addPlusBtn(cx, headH + topStubH + 16, vIdx, 0, '新增巴士站或公路');
+            }
+
+            // Render cards and skipped-row restore pills aligned by unified row index
+            unifiedIds.forEach((sid, rIdx) => {
+                const st = p.stn_list[sid];
+                if (!st) return;
+                const cy = rowCenterY(rIdx);
+
+                if (v.servedSet.has(sid)) {
+                    const isHw = Boolean(st.bus?.isHighway);
+                    const isActive = sid === state.selectedStnId && (!multiCol || vIdx === state.busSelectedVariant);
+                    const isSameSelected = sid === state.selectedStnId;
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.dataset.stnId = sid;
+                    card.dataset.busVar = String(vIdx);
+                    card.className =
+                        'stn-node-card' +
+                        (isHw ? ' is-highway' : '') +
+                        (isActive || isSameSelected ? ' active' : '');
+                    card.style.left = `${+(cx - cardW / 2).toFixed(1)}px`;
+                    card.style.top = `${+(cy - cardH / 2).toFixed(1)}px`;
+                    card.style.width = `${cardW}px`;
+                    card.style.height = `${cardH}px`;
+                    card.title = `${st.localisedName.zh} ${st.localisedName.en}`;
+
+                    const icCount = st.bus?.interchanges?.length || 0;
+                    const badgesHtml = [
+                        isHw ? `<span class="node-badge hw">公路</span>` : '',
+                        st.bus?.fare ? `<span class="node-badge fare">$${escapeAttr(st.bus.fare)}</span>` : '',
+                        st.bus?.mtrIcon || st.bus?.railOperator === 'mtr' ? `<span class="node-badge mtr">MTR</span>` : '',
+                        icCount > 0 ? `<span class="node-badge">轉乘</span>` : '',
+                    ].join('');
+
+                    card.innerHTML = `
+                        <div class="node-title-row">
+                            <span class="node-zh">${escapeAttr(st.localisedName.zh)}</span>
+                            ${badgesHtml ? `<span class="node-badges">${badgesHtml}</span>` : ''}
+                        </div>
+                        <div class="node-en">${escapeAttr(st.localisedName.en)}</div>
+                        <div class="node-color-bar" style="background:${escapeAttr(isHw ? '#eab308' : lineColor)};"></div>
+                    `;
+                    card.onclick = () => {
+                        closeNodeEdgeMenu();
+                        state.selectedStnId = sid;
+                        state.busSelectedVariant = vIdx;
+                        renderBusVariantBar();
+                        renderCitybusNodeGraph();
+                        renderSingleStationEditor();
+                    };
+                    nodesEl.appendChild(card);
+                } else if (multiCol) {
+                    const pill = document.createElement('button');
+                    pill.type = 'button';
+                    pill.className = 'bus-skip-pill';
+                    pill.dataset.restoreStn = sid;
+                    pill.dataset.busVar = String(vIdx);
+                    pill.style.left = `${+cx.toFixed(1)}px`;
+                    pill.style.top = `${+cy.toFixed(1)}px`;
+                    pill.title = `令班次 ${CIRCLED_NUMS[vIdx]} 停靠「${st.localisedName.zh}」`;
+                    pill.textContent = rIdx >= v.firstRow && rIdx <= v.lastRow ? '飛站 · +停靠' : '+ 加入此站';
+                    pill.onclick = ev => {
+                        ev.stopPropagation();
+                        if (CB.restoreStopInVariant(state.param, vIdx, sid)) {
+                            state.selectedStnId = sid;
+                            state.busSelectedVariant = vIdx;
+                            setParam(state.param);
+                        }
+                    };
+                    nodesEl.appendChild(pill);
+                }
+            });
+        });
+
+        applyNodeZoom();
+        vp.scrollTop = prevScrollTop;
+        vp.scrollLeft = prevScrollLeft;
+    }
+
     function renderNodeGraphOnly() {
         const p = state.param;
+        if (p?.styleSystem === 'citybus') {
+            renderCitybusNodeGraph();
+            return;
+        }
         const vp = $('#node-graph-viewport');
         const stage = $('#node-graph-stage');
         const svgEl = $('#node-graph-svg');
@@ -1096,26 +1620,39 @@
         Object.values(g.pos).forEach(n => {
             const st = p.stn_list[n.id];
             if (!st) return;
+            const isBusHidden = Boolean(st.bus?.isHighway || st.bus?.busOnly);
             const trCount = st.transfer?.groups?.[0]?.lines?.length || 0;
             const hasOsi = (st.transfer?.groups?.[1]?.lines?.length || 0) > 0;
-            const isCur = p.current_stn_idx === n.id;
+            const isCur = !isBusHidden && p.current_stn_idx === n.id;
 
             const card = document.createElement('button');
             card.type = 'button';
             card.dataset.stnId = n.id;
-            card.className = 'stn-node-card' + (n.id === state.selectedStnId ? ' active' : '') + (isCur ? ' is-current' : '');
+            card.className =
+                'stn-node-card' +
+                (isBusHidden ? ' is-bus-hidden' : '') +
+                (!isBusHidden && n.id === state.selectedStnId ? ' active' : '') +
+                (isCur ? ' is-current' : '');
             card.style.left = `${+(n.x - g.cardW / 2 + g.offX).toFixed(1)}px`;
             card.style.top = `${+(n.y - g.cardH / 2 + g.offY).toFixed(1)}px`;
             card.style.width = `${g.cardW}px`;
             card.style.height = `${g.cardH}px`;
-            card.title = `${st.localisedName.zh} ${st.localisedName.en}${isCur ? '（當前站）' : ''}`;
+            if (isBusHidden) {
+                card.disabled = true;
+                card.setAttribute('aria-disabled', 'true');
+                card.title = `${st.localisedName.zh}（僅限城巴模式顯示，鐵路模式隱藏且不可編輯）`;
+            } else {
+                card.title = `${st.localisedName.zh} ${st.localisedName.en}${isCur ? '（當前站）' : ''}`;
+            }
 
-            const badgesHtml = [
-                trCount > 0 ? `<span class="node-badge">${trCount}線</span>` : '',
-                hasOsi ? `<span class="node-badge">通道</span>` : '',
-                st.special?.intercityTerminal ? `<span class="node-badge nr">NR</span>` : '',
-                isCur ? `<span class="node-cur-dot" title="當前站"></span>` : '',
-            ].join('');
+            const badgesHtml = isBusHidden
+                ? `<span class="node-badge">${st.bus?.isHighway ? '公路·隱藏' : '巴士限定'}</span>`
+                : [
+                      trCount > 0 ? `<span class="node-badge">${trCount}線</span>` : '',
+                      hasOsi ? `<span class="node-badge">通道</span>` : '',
+                      st.special?.intercityTerminal ? `<span class="node-badge nr">NR</span>` : '',
+                      isCur ? `<span class="node-cur-dot" title="當前站"></span>` : '',
+                  ].join('');
 
             card.innerHTML = `
                 <div class="node-title-row">
@@ -1123,15 +1660,17 @@
                     ${badgesHtml ? `<span class="node-badges">${badgesHtml}</span>` : ''}
                 </div>
                 <div class="node-en">${escapeAttr(st.localisedName.en)}</div>
-                <div class="node-color-bar" style="background:${escapeAttr(lineColor)};"></div>
+                <div class="node-color-bar" style="background:${escapeAttr(isBusHidden ? '#52525b' : lineColor)};"></div>
             `;
-            card.onclick = () => {
-                if (state.sidingPick) return;
-                closeNodeEdgeMenu();
-                state.selectedStnId = n.id;
-                renderNodeGraphOnly();
-                renderSingleStationEditor();
-            };
+            if (!isBusHidden) {
+                card.onclick = () => {
+                    if (state.sidingPick) return;
+                    closeNodeEdgeMenu();
+                    state.selectedStnId = n.id;
+                    renderNodeGraphOnly();
+                    renderSingleStationEditor();
+                };
+            }
             nodesEl.appendChild(card);
         });
 
@@ -1184,12 +1723,291 @@
         renderSingleStationEditor();
     }
 
+    function renderCitybusStationEditor(ed, id, st) {
+        const CB = global.VRMG_CITYBUS;
+        const b = st.bus || {};
+        const isHw = Boolean(b.isHighway);
+        const railOp = b.railOperator || (b.mtrIcon ? 'mtr' : '');
+        const topo = CB ? CB.resolveBusTopology(state.param) : { variants: [] };
+        const multiVar = topo.variants.length >= 2;
+        const vIdx = Math.min(state.busSelectedVariant, Math.max(0, topo.variants.length - 1));
+        const inCurVar = multiVar && topo.variants[vIdx]?.servedSet?.has(id);
+        const interchanges = Array.isArray(b.interchanges) ? b.interchanges : [];
+
+        const ensureBusMeta = () => {
+            if (!st.bus) st.bus = {};
+            return st.bus;
+        };
+        const cleanupBusMeta = () => {
+            if (st.bus && Object.keys(st.bus).length === 0) delete st.bus;
+        };
+
+        ed.innerHTML = `
+            <div class="row-2">
+                <label>中文站名 / 公路名<input type="text" id="ed-bus-zh" value="${escapeAttr(st.localisedName.zh)}" /></label>
+                <label>英文站名 / Highway<input type="text" id="ed-bus-en" value="${escapeAttr(st.localisedName.en)}" /></label>
+            </div>
+            <label>節點類型
+                <select id="ed-bus-kind" style="display:none;">
+                    <option value="stop" data-seg="一般巴士站">一般巴士站</option>
+                    <option value="highway" data-seg="公路 / 隧道（鐵路模式隱藏）">公路 / 隧道（鐵路模式隱藏）</option>
+                </select>
+                <div class="seg-switch" data-for="ed-bus-kind" role="radiogroup" aria-label="節點類型"></div>
+            </label>
+            ${isHw ? `
+                <div class="muted" style="padding:4px 6px;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.3);border-radius:6px;color:#fef08a;">
+                    公路 / 隧道虛擬節點：於城巴圖以圓角公路圖示顯示；切換至港鐵／九鐵模式時會自動隱藏且於節點圖灰顯鎖定。
+                </div>
+            ` : `
+                <div class="row-2">
+                    <label>分段收費（可選，如 5.40）<input type="text" id="ed-bus-fare" value="${escapeAttr(b.fare || '')}" placeholder="留空延續上一段" /></label>
+                    <label>鐵路轉乘圖示
+                        <select id="ed-bus-rail-op">
+                            <option value="">無鐵路圖示</option>
+                            <option value="mtr">港鐵 Logo (MTR)</option>
+                            <option value="hsr">高鐵 (HSR)</option>
+                            <option value="airport">機場 (Airport)</option>
+                            <option value="lightrail">輕鐵 (Light Rail)</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="row-2">
+                    <label>附站名／鄰近地標（中文）<input type="text" id="ed-bus-lm-zh" value="${escapeAttr(b.landmarkZh || '')}" placeholder="右側灰色方塊" /></label>
+                    <label>附站名（英文）<input type="text" id="ed-bus-lm-en" value="${escapeAttr(b.landmarkEn || '')}" placeholder="Nearby landmark" /></label>
+                </div>
+                <div class="row-2">
+                    <label>地區分界標題（中文）<input type="text" id="ed-bus-dist-zh" value="${escapeAttr(b.districtZh || '')}" placeholder="如 北角 / 柴灣" /></label>
+                    <label>地區分界（英文）<input type="text" id="ed-bus-dist-en" value="${escapeAttr(b.districtEn || '')}" placeholder="e.g. North Point" /></label>
+                </div>
+                <div class="row-2">
+                    <label>站下備註（中文，可選）<input type="text" id="ed-bus-note-zh" value="${escapeAttr(b.noteZh || '')}" placeholder="如 *特別班次以此為總站" /></label>
+                    <label>站下備註（英文，可選）<input type="text" id="ed-bus-note-en" value="${escapeAttr(b.noteEn || '')}" placeholder="Optional footnote" /></label>
+                </div>
+                <div class="sub-card">
+                    <div class="row-actions" style="justify-content:space-between;flex-wrap:nowrap;">
+                        <label class="inline-chk" style="font-weight:600;">
+                            <input type="checkbox" id="ed-bus-direct-chk" ${b.directMins ? 'checked' : ''} />
+                            站頂顯示「約 XX 分鐘直達」
+                        </label>
+                        <input type="text" id="ed-bus-direct-mins" value="${escapeAttr(b.directMins || '')}" placeholder="18" style="width:58px;text-align:center;" ${b.directMins ? '' : 'disabled'} title="預計分鐘數（如 18）" />
+                    </div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-head">
+                        <span>站下轉乘路線板 (${interchanges.length} 排)</span>
+                        <button type="button" id="btn-bus-add-ic" class="btn-xs">+ 新增轉乘排</button>
+                    </div>
+                    <div id="bus-ic-list" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;"></div>
+                </div>
+            `}
+            <div class="row-actions">
+                ${!multiVar ? `
+                    <button type="button" id="btn-bus-stn-up" class="btn-sm">↑ 上移</button>
+                    <button type="button" id="btn-bus-stn-down" class="btn-sm">↓ 下移</button>
+                ` : ''}
+                ${inCurVar ? `<button type="button" id="btn-bus-stn-skip" class="btn-sm">↷ 班次 ${CIRCLED_NUMS[vIdx]} 飛站</button>` : ''}
+                <button type="button" id="btn-bus-stn-del" class="btn-sm btn-danger">刪除站點</button>
+            </div>
+        `;
+
+        // Bind segmented switch for node kind
+        const kindSel = $('#ed-bus-kind');
+        if (kindSel) {
+            kindSel.value = isHw ? 'highway' : 'stop';
+            syncSegSwitch('ed-bus-kind');
+            const kindSw = ed.querySelector('.seg-switch[data-for="ed-bus-kind"]');
+            if (kindSw) {
+                attachHorizontalSwipe(
+                    kindSw,
+                    () => Array.from(kindSw.querySelectorAll('.seg-opt')),
+                    val => {
+                        const bm = ensureBusMeta();
+                        if (val === 'highway') bm.isHighway = true;
+                        else delete bm.isHighway;
+                        cleanupBusMeta();
+                        setParam(state.param);
+                    }
+                );
+            }
+        }
+
+        const commitBusBasic = () => {
+            st.localisedName.zh = $('#ed-bus-zh').value;
+            st.localisedName.en = $('#ed-bus-en').value;
+            if (!isHw) {
+                const bm = ensureBusMeta();
+                const setOrDel = (k, v) => {
+                    const t = String(v || '').trim();
+                    if (t) bm[k] = t;
+                    else delete bm[k];
+                };
+                setOrDel('fare', $('#ed-bus-fare').value);
+                setOrDel('landmarkZh', $('#ed-bus-lm-zh').value);
+                setOrDel('landmarkEn', $('#ed-bus-lm-en').value);
+                setOrDel('districtZh', $('#ed-bus-dist-zh').value);
+                setOrDel('districtEn', $('#ed-bus-dist-en').value);
+                setOrDel('noteZh', $('#ed-bus-note-zh').value);
+                setOrDel('noteEn', $('#ed-bus-note-en').value);
+                const dirOn = $('#ed-bus-direct-chk')?.checked;
+                if (dirOn) {
+                    const mVal = ($('#ed-bus-direct-mins')?.value || '').trim() || '15';
+                    bm.directMins = mVal;
+                } else {
+                    delete bm.directMins;
+                }
+                const rop = $('#ed-bus-rail-op').value;
+                if (rop) {
+                    bm.railOperator = rop;
+                    if (rop === 'mtr') bm.mtrIcon = true;
+                    else delete bm.mtrIcon;
+                } else {
+                    delete bm.railOperator;
+                    delete bm.mtrIcon;
+                }
+                cleanupBusMeta();
+            }
+            setParam(state.param);
+        };
+
+        $('#ed-bus-zh').onchange = commitBusBasic;
+        $('#ed-bus-en').onchange = commitBusBasic;
+        if (!isHw) {
+            $('#ed-bus-rail-op').value = railOp;
+            ['#ed-bus-fare', '#ed-bus-rail-op', '#ed-bus-lm-zh', '#ed-bus-lm-en', '#ed-bus-dist-zh', '#ed-bus-dist-en', '#ed-bus-note-zh', '#ed-bus-note-en', '#ed-bus-direct-chk', '#ed-bus-direct-mins'].forEach(sel => {
+                $(sel).addEventListener('change', commitBusBasic);
+            });
+
+            // Inline B14-style bus interchange editor
+            const icBox = $('#bus-ic-list');
+            const icColorPresets = [
+                { k: '', lbl: '配色...', bg: '', fg: '' },
+                { k: 'normal', lbl: '黃黑', bg: '#ffdf1c', fg: '#111111' },
+                { k: 'blue', lbl: '藍白', bg: '#005bac', fg: '#ffffff' },
+                { k: 'red', lbl: '紅白', bg: '#e20010', fg: '#ffffff' },
+                { k: 'green', lbl: '西隧綠', bg: '#2b6e3f', fg: '#ffffff' },
+                { k: 'night', lbl: '通宵黑黃', bg: '#111111', fg: '#ffde00' },
+                { k: 'airport', lbl: '機場棗紅', bg: '#8e1b22', fg: '#ffffff' },
+            ];
+            if (!interchanges.length) {
+                icBox.innerHTML = '<div class="muted">可加入多排轉乘路線板（如 B14 大欖隧道轉乘 967 / 967X / 969 往天水圍）。</div>';
+            } else {
+                interchanges.forEach((icRow, icIdx) => {
+                    const gEl = document.createElement('div');
+                    gEl.className = 'bus-ic-group';
+                    gEl.innerHTML = `
+                        <div class="row-actions" style="justify-content:space-between;">
+                            <span class="muted" style="font-weight:700;color:#e4e4e7;">轉乘排 #${icIdx + 1}</span>
+                            <button type="button" class="btn-xs btn-danger ic-del-row">刪除排</button>
+                        </div>
+                        <div class="row-2">
+                            <input type="text" class="ic-dest-zh" value="${escapeAttr(icRow.destZh)}" placeholder="目的地中文（如 天水圍）" />
+                            <input type="text" class="ic-dest-en" value="${escapeAttr(icRow.destEn)}" placeholder="Destination EN" />
+                        </div>
+                        <div class="bus-ic-routes"></div>
+                        <button type="button" class="btn-xs ic-add-rt" style="align-self:flex-start;">+ 新增轉乘路線</button>
+                    `;
+                    gEl.querySelector('.ic-del-row').onclick = () => {
+                        st.bus.interchanges.splice(icIdx, 1);
+                        if (!st.bus.interchanges.length) delete st.bus.interchanges;
+                        cleanupBusMeta();
+                        setParam(state.param);
+                    };
+                    gEl.querySelector('.ic-dest-zh').onchange = e => { icRow.destZh = e.target.value; setParam(state.param); };
+                    gEl.querySelector('.ic-dest-en').onchange = e => { icRow.destEn = e.target.value; setParam(state.param); };
+
+                    const rtBox = gEl.querySelector('.bus-ic-routes');
+                    (icRow.routes || []).forEach((rt, rtIdx) => {
+                        const rRow = document.createElement('div');
+                        rRow.className = 'bus-ic-rt-row';
+                        rRow.innerHTML = `
+                            <input type="text" class="ic-rt-num" value="${escapeAttr(rt.num)}" placeholder="967" />
+                            <input type="color" class="ic-rt-bg" value="${escapeAttr(rt.bg || '#ffdf1c')}" title="牌面底色" />
+                            <input type="color" class="ic-rt-fg" value="${escapeAttr(rt.fg || '#111111')}" title="牌面字色" />
+                            <select class="ic-rt-pre">${icColorPresets.map(c => `<option value="${c.k}">${c.lbl}</option>`).join('')}</select>
+                            <button type="button" class="btn-xs btn-danger ic-rt-del">✕</button>
+                        `;
+                        rRow.querySelector('.ic-rt-num').onchange = e => { rt.num = e.target.value.trim(); setParam(state.param); };
+                        rRow.querySelector('.ic-rt-bg').onchange = e => { rt.bg = e.target.value; setParam(state.param); };
+                        rRow.querySelector('.ic-rt-fg').onchange = e => { rt.fg = e.target.value; setParam(state.param); };
+                        rRow.querySelector('.ic-rt-pre').onchange = e => {
+                            const hit = icColorPresets.find(c => c.k === e.target.value);
+                            if (hit && hit.bg) {
+                                rt.bg = hit.bg;
+                                rt.fg = hit.fg;
+                                setParam(state.param);
+                            }
+                        };
+                        rRow.querySelector('.ic-rt-del').onclick = () => {
+                            icRow.routes.splice(rtIdx, 1);
+                            setParam(state.param);
+                        };
+                        rtBox.appendChild(rRow);
+                    });
+
+                    gEl.querySelector('.ic-add-rt').onclick = () => {
+                        if (!Array.isArray(icRow.routes)) icRow.routes = [];
+                        icRow.routes.push({ num: '969', bg: '#2b6e3f', fg: '#ffffff' });
+                        setParam(state.param);
+                    };
+                    icBox.appendChild(gEl);
+                });
+            }
+
+            $('#btn-bus-add-ic').onclick = () => {
+                const bm = ensureBusMeta();
+                if (!Array.isArray(bm.interchanges)) bm.interchanges = [];
+                bm.interchanges.push({
+                    destZh: '轉乘方向',
+                    destEn: 'Interchange',
+                    routes: [{ num: '967', bg: '#2b6e3f', fg: '#ffffff' }],
+                });
+                setParam(state.param);
+            };
+        }
+
+        if ($('#btn-bus-stn-up')) $('#btn-bus-stn-up').onclick = () => moveLinearStation(id, -1);
+        if ($('#btn-bus-stn-down')) $('#btn-bus-stn-down').onclick = () => moveLinearStation(id, 1);
+        if ($('#btn-bus-stn-skip')) {
+            $('#btn-bus-stn-skip').onclick = () => {
+                if (CB.skipStopInVariant(state.param, vIdx, id)) {
+                    setParam(state.param);
+                    showToast(`班次 ${CIRCLED_NUMS[vIdx]} 已設為飛站`);
+                } else {
+                    showToast('每條班次至少需保留 2 個站點', true);
+                }
+            };
+        }
+        $('#btn-bus-stn-del').onclick = () => {
+            if (Array.isArray(state.param.bus?.variants) && state.param.bus.variants.length) {
+                const canDelete = state.param.bus.variants.every(
+                    v => !v.stopIds.includes(id) || v.stopIds.length > 2
+                );
+                if (!canDelete) {
+                    showToast('至少需保留 2 個站點，若僅單一班次不停靠請按「飛站」', true);
+                    return;
+                }
+                state.param.bus.variants.forEach(v => {
+                    v.stopIds = v.stopIds.filter(sid => sid !== id);
+                });
+            }
+            deleteLinearStation(id);
+        };
+    }
+
     function renderSingleStationEditor() {
         const ed = $('#stn-editor-body');
         const id = state.selectedStnId;
         const st = state.param.stn_list[id];
         if (!st) {
             ed.innerHTML = '<div class="muted">請選擇或新增車站</div>';
+            return;
+        }
+        if (state.param.styleSystem === 'citybus') {
+            renderCitybusStationEditor(ed, id, st);
+            return;
+        }
+        if (st.bus?.isHighway || st.bus?.busOnly) {
+            ed.innerHTML = '<div class="muted">此節點為巴士模式專用（公路／特別班次），於鐵路模式下已自動隱藏且不可編輯。</div>';
             return;
         }
 
@@ -1559,6 +2377,7 @@
         });
     }
 
+    let presetPickerKind = 'rail';
     let presetPickerCat = 'all';
 
     function loadPresetByKey(key) {
@@ -1566,11 +2385,20 @@
         if (!target) return false;
         if ($('#sel-preset')) $('#sel-preset').value = key;
         state.selectedStnId = '';
+        state.busSelectedVariant = 0;
         state.lastUseU = null;
         state.sidingPick = null;
         closeNodeEdgeMenu();
         const catEntry = (global.VRMG_PRESETS.PRESET_CATALOG || []).find(c => c.id === key);
-        const nextStyle = target.styleSystem || (catEntry?.category === 'hk' ? 'mtr' : state.param.styleSystem);
+        const nextStyle =
+            target.styleSystem ||
+            (catEntry?.category === 'bus'
+                ? 'citybus'
+                : catEntry?.category === 'hk'
+                  ? 'mtr'
+                  : state.param.styleSystem === 'citybus'
+                    ? 'mtr'
+                    : state.param.styleSystem);
         setParam({ ...target, styleSystem: nextStyle }, false, { resetSmartPlat: true });
         showToast(`已載入範本：${target.line_name[0]}`);
         return true;
@@ -1584,7 +2412,8 @@
         state.lastUseU = null;
         state.sidingPick = null;
         closeNodeEdgeMenu();
-        setParam({ ...rnd, styleSystem: state.param.styleSystem || 'mtr' }, false, { resetSmartPlat: true });
+        const railStyle = state.param.styleSystem === 'kcrc' ? 'kcrc' : 'mtr';
+        setParam({ ...rnd, styleSystem: railStyle }, false, { resetSmartPlat: true });
         showToast(`已創建新路線：${rnd.line_name[0]}（${rnd.layout.mode === 'u' ? 'U 型' : '直式'} · ${rnd.theme[2]}）`);
     }
 
@@ -1608,10 +2437,24 @@
 
         const hkList = catalog.filter(x => x.category === 'hk' && matches(x));
         const toshList = catalog.filter(x => x.category === 'tosh' && matches(x));
-        const allList = hkList.concat(toshList);
-        if ($('#pp-cnt-all')) $('#pp-cnt-all').textContent = `(${allList.length})`;
+        const railAllList = hkList.concat(toshList);
+        const busList = catalog.filter(x => x.category === 'bus' && matches(x));
+
+        if ($('#pp-kind-cnt-rail')) $('#pp-kind-cnt-rail').textContent = `(${railAllList.length})`;
+        if ($('#pp-kind-cnt-bus')) $('#pp-kind-cnt-bus').textContent = `(${busList.length})`;
+        if ($('#pp-cnt-all')) $('#pp-cnt-all').textContent = `(${railAllList.length})`;
         if ($('#pp-cnt-hk')) $('#pp-cnt-hk').textContent = `(${hkList.length})`;
         if ($('#pp-cnt-tosh')) $('#pp-cnt-tosh').textContent = `(${toshList.length})`;
+
+        modal.querySelectorAll('.pp-kind-btn').forEach(btn => {
+            const on = btn.dataset.kind === presetPickerKind;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        const railTabs = $('#pp-rail-tabs');
+        const createBtn = $('#btn-create-random-route');
+        if (railTabs) railTabs.style.display = presetPickerKind === 'bus' ? 'none' : 'flex';
+        if (createBtn) createBtn.style.display = presetPickerKind === 'bus' ? 'none' : '';
 
         modal.querySelectorAll('.pp-tab').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.cat === presetPickerCat);
@@ -1622,8 +2465,13 @@
             const grid = document.createElement('div');
             grid.className = 'pp-grid';
             items.forEach(item => {
-                const col = item.preset.theme?.[2] || '#378abc';
-                const ink = contrastInk(col);
+                const isBusItem = item.category === 'bus';
+                const badgeCols =
+                    isBusItem && global.VRMG_CITYBUS
+                        ? global.VRMG_CITYBUS.resolveBadgeColors(item.preset)
+                        : { bg: item.preset.theme?.[2] || '#378abc', fg: contrastInk(item.preset.theme?.[2] || '#378abc') };
+                const col = badgeCols.bg;
+                const ink = badgeCols.fg;
                 const isActive = Boolean(activeSelId === item.id && state.param.line_name?.[0] === item.zh);
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -1652,14 +2500,16 @@
 
         body.innerHTML = '';
         const sections =
-            presetPickerCat === 'hk'
-                ? [{ title: '香港路線範本', items: hkList }]
-                : presetPickerCat === 'tosh'
-                  ? [{ title: '都城 · 虛擬 Minecraft 路線範本', items: toshList }]
-                  : [
-                        { title: '香港路線範本', items: hkList },
-                        { title: '都城 · 虛擬 Minecraft 路線範本', items: toshList },
-                    ];
+            presetPickerKind === 'bus'
+                ? [{ title: '城巴乳豬紙路線範本', items: busList }]
+                : presetPickerCat === 'hk'
+                  ? [{ title: '香港路線範本', items: hkList }]
+                  : presetPickerCat === 'tosh'
+                    ? [{ title: '都城 · 虛擬 Minecraft 路線範本', items: toshList }]
+                    : [
+                          { title: '香港路線範本', items: hkList },
+                          { title: '都城 · 虛擬 Minecraft 路線範本', items: toshList },
+                      ];
 
         let shown = 0;
         sections.forEach(sec => {
@@ -1678,6 +2528,7 @@
     function openPresetPicker() {
         const modal = $('#preset-picker-modal');
         if (!modal) return;
+        presetPickerKind = state.param?.styleSystem === 'citybus' ? 'bus' : 'rail';
         if ($('#pp-search')) $('#pp-search').value = '';
         renderPresetPickerBody();
         modal.style.display = 'flex';
@@ -1693,6 +2544,12 @@
         const modal = $('#preset-picker-modal');
         if (!modal) return;
         $('#btn-preset-picker')?.addEventListener('click', openPresetPicker);
+        modal.querySelectorAll('.pp-kind-btn').forEach(btn => {
+            btn.onclick = () => {
+                presetPickerKind = btn.dataset.kind === 'bus' ? 'bus' : 'rail';
+                renderPresetPickerBody();
+            };
+        });
         modal.querySelectorAll('.pp-tab').forEach(btn => {
             btn.onclick = () => {
                 presetPickerCat = btn.dataset.cat;
@@ -2053,14 +2910,26 @@
                 styleSw,
                 () => Array.from(styleSw.querySelectorAll('.style-opt')),
                 nextStyle => {
-                    const normalized = nextStyle === 'kcrc' ? 'kcrc' : 'mtr';
+                    const normalized = nextStyle === 'citybus' ? 'citybus' : nextStyle === 'kcrc' ? 'kcrc' : 'mtr';
                     if (state.param.styleSystem === normalized) {
                         syncControlsFromParam();
                         return;
                     }
                     state.param.styleSystem = normalized;
+                    if (normalized === 'citybus' && state.param.bus) {
+                        // When entering Citybus mode from a railway line, default to showing route number if one exists, else zh/en route name
+                        if (!state.param.bus.routeNumber) {
+                            state.param.bus.routeDisplayMode = 'name';
+                        }
+                    }
                     setParam(state.param);
-                    showToast(normalized === 'kcrc' ? '已切換至九廣鐵路 Style' : '已切換至港鐵 Style');
+                    showToast(
+                        normalized === 'citybus'
+                            ? '已切換至城巴乳豬紙 Style (A4)'
+                            : normalized === 'kcrc'
+                              ? '已切換至九廣鐵路 Style'
+                              : '已切換至港鐵 Style'
+                    );
                 }
             );
         }
@@ -2269,7 +3138,12 @@
         });
 
         $$('#style-switch .style-opt').forEach(btn => {
-            btn.title = btn.dataset.style === 'kcrc' ? '九廣鐵路 Style' : '港鐵 Style';
+            btn.title =
+                btn.dataset.style === 'citybus'
+                    ? '城巴乳豬紙 Style (A4)'
+                    : btn.dataset.style === 'kcrc'
+                      ? '九廣鐵路 Style'
+                      : '港鐵 Style';
         });
 
         $('#sel-preset').onchange = e => {
@@ -2295,10 +3169,79 @@
         };
         bind('#inp-line-zh', el => (state.param.line_name[0] = el.value));
         bind('#inp-line-en', el => (state.param.line_name[1] = el.value));
-        bind('#inp-line-color', el => (state.param.theme[2] = el.value));
-        bind('#inp-line-fg', el => (state.param.theme[3] = el.value));
+        bind('#inp-line-color', el => {
+            state.param.theme[2] = el.value;
+            if (state.param.styleSystem === 'citybus' && state.param.bus) {
+                state.param.bus.badgeColorMode = 'theme';
+            }
+        });
+        bind('#inp-line-fg', el => {
+            state.param.theme[3] = el.value;
+            if (state.param.styleSystem === 'citybus' && state.param.bus) {
+                state.param.bus.badgeColorMode = 'theme';
+            }
+        });
         bind('#inp-header-color', el => (state.param.headerColor = el.value));
         bind('#inp-bg-color', el => (state.param.bgColor = el.value));
+
+        // Citybus Tab 1 bindings
+        bind('#inp-bus-route-num', el => {
+            if (!state.param.bus) state.param.bus = {};
+            const prev = (state.param.bus.routeNumber || '').trim();
+            const next = el.value.trim();
+            state.param.bus.routeNumber = next;
+            if (!prev && next) state.param.bus.routeDisplayMode = 'number';
+        });
+        bind('#sel-bus-display-mode', el => {
+            if (state.param.bus) state.param.bus.routeDisplayMode = el.value;
+        });
+        bind('#sel-bus-tone', el => {
+            if (state.param.bus) state.param.bus.themeTone = el.value === 'yellow' ? 'yellow' : 'blue';
+        });
+        $$('#bus-badge-presets .bus-preset-chip').forEach(chip => {
+            chip.onclick = () => {
+                if (!state.param.bus) state.param.bus = {};
+                state.param.bus.badgeColorMode = chip.dataset.preset;
+                if (chip.dataset.bg) state.param.theme[2] = chip.dataset.bg;
+                if (chip.dataset.fg) state.param.theme[3] = chip.dataset.fg;
+                setParam(state.param);
+            };
+        });
+        bind('#inp-bus-dest-zh', el => (state.param.bus.destZh = el.value));
+        bind('#inp-bus-dest-en', el => (state.param.bus.destEn = el.value));
+        bind('#inp-bus-via-zh', el => (state.param.bus.viaZh = el.value));
+        bind('#inp-bus-via-en', el => (state.param.bus.viaEn = el.value));
+        bind('#inp-bus-slogan-zh', el => (state.param.bus.sloganZh = el.value));
+        bind('#inp-bus-slogan-en', el => (state.param.bus.sloganEn = el.value));
+        bind('#inp-bus-split-threshold', el => (state.param.bus.splitThreshold = Math.max(8, Math.min(40, Number(el.value) || 22))));
+        bind('#inp-bus-tt-origin-zh', el => (state.param.bus.timetableOriginZh = el.value));
+        bind('#inp-bus-tt-origin-en', el => (state.param.bus.timetableOriginEn = el.value));
+        bind('#inp-bus-tt-rem-zh', el => (state.param.bus.timetableRemarksZh = el.value));
+        bind('#inp-bus-tt-rem-en', el => (state.param.bus.timetableRemarksEn = el.value));
+        bind('#inp-bus-eff-zh', el => (state.param.bus.effectiveDateZh = el.value));
+        bind('#inp-bus-eff-en', el => (state.param.bus.effectiveDateEn = el.value));
+        bind('#inp-bus-website', el => (state.param.bus.website = el.value));
+        bind('#inp-bus-hotline', el => (state.param.bus.hotline = el.value));
+        if ($('#btn-bus-add-tt-group')) {
+            $('#btn-bus-add-tt-group').onclick = () => {
+                if (!Array.isArray(state.param.bus.timetableGroups)) state.param.bus.timetableGroups = [];
+                state.param.bus.timetableGroups.push({
+                    titleZh: '星期六、日及公眾假期',
+                    titleEn: 'Sat, Sun & Public Holiday',
+                    noteZh: '',
+                    noteEn: '',
+                    rows: [{ variant: '', time: '0600 - 2330', headway: '20', noService: false }],
+                });
+                setParam(state.param);
+            };
+        }
+        if ($('#btn-bus-add-oct')) {
+            $('#btn-bus-add-oct').onclick = () => {
+                if (!Array.isArray(state.param.bus.octopusFares)) state.param.bus.octopusFares = [];
+                state.param.bus.octopusFares.push({ labelZh: '起點往指定分段站', labelEn: 'Origin to Section Stop', fare: '4.5' });
+                setParam(state.param);
+            };
+        }
 
         bind('#sel-zh-font', el => {
             if (state.param.styleSystem !== 'kcrc') state.param.zhFont = el.value;
@@ -2533,6 +3476,11 @@
             { key: 'mheihkMedium', family: 'MHeiHK', weight: '500', test: "500 40px 'MHeiHK'" },
             { key: 'mheihkBold', family: 'MHeiHK', weight: '700', test: "700 40px 'MHeiHK'" },
             { key: 'caseyKcrc', family: 'Casey KCRC', weight: '400', test: "400 40px 'Casey KCRC'" },
+            { key: 'liheiPro', family: 'LiHei Pro', weight: '400', test: "400 40px 'LiHei Pro'" },
+            { key: 'gillSansRegular', family: 'Gill Sans Citybus', weight: '400', test: "400 40px 'Gill Sans Citybus'" },
+            { key: 'gillSansBold', family: 'Gill Sans Citybus', weight: '700', test: "700 40px 'Gill Sans Citybus'" },
+            { key: 'robotoCondensedMedium', family: 'Roboto Condensed Citybus', weight: '400', test: "400 40px 'Roboto Condensed Citybus'" },
+            { key: 'sfProExpandedHeavy', family: 'SF Pro Expanded Citybus', weight: '400', test: "400 40px 'SF Pro Expanded Citybus'" },
         ];
 
         const rules = [];

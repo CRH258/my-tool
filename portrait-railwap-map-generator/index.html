@@ -519,6 +519,105 @@
     border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; padding: 1px 5px; white-space: nowrap;
   }
   .pp-submeta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Mode visibility isolation (Citybus vs Railway) */
+  body.mode-citybus .rail-only { display: none !important; }
+  body:not(.mode-citybus) .bus-only { display: none !important; }
+
+  /* Top-level Rail / Bus mode switcher inside Preset Picker Modal */
+  .pp-kind-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; background: #131316; border-bottom: 1px solid var(--border);
+  }
+  .pp-kind-switch {
+    display: inline-flex; align-items: center; padding: 3px; gap: 3px;
+    background: #1f1f23; border: 1px solid #3f3f46; border-radius: 10px;
+  }
+  .pp-kind-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 5px 16px; border-radius: 7px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: background .15s, color .15s, box-shadow .15s;
+  }
+  .pp-kind-btn:hover { background: rgba(255, 255, 255, 0.06); color: #f4f4f5; }
+  .pp-kind-btn.active { background: #e4e4e7; color: #141416; box-shadow: 0 1px 4px rgba(0,0,0,0.45); }
+
+  /* Citybus badge color quick presets */
+  .bus-badge-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .bus-preset-chip {
+    display: flex; align-items: center; gap: 5px; padding: 4px 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    font-size: 10.5px; color: #e4e4e7; cursor: pointer; text-align: left; min-width: 0;
+  }
+  .bus-preset-chip:hover { border-color: #71717a; background: #26262a; }
+  .bus-preset-chip.active { border-color: #60a5fa; background: rgba(59, 130, 246, 0.16); color: #fff; font-weight: 700; }
+  .bus-preset-dot {
+    width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 8.5px; font-weight: 800; border: 1px solid rgba(255,255,255,0.28);
+  }
+  .bus-preset-chip span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Citybus multi-variant toolbar & parallel node graph */
+  .bus-variant-bar {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    padding: 5px 6px; background: #141417; border: 1px solid var(--border); border-radius: 6px;
+  }
+  .bus-var-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+    border-radius: 99px; background: var(--panel-2); border: 1px solid #3f3f46;
+    font-size: 11px; font-weight: 700; color: #e4e4e7; cursor: pointer;
+  }
+  .bus-var-chip.active { background: #e4e4e7; color: #141416; border-color: #ffffff; }
+  .bus-var-del {
+    margin-left: 2px; border: none; background: transparent; color: inherit;
+    padding: 0 2px; font-size: 11px; opacity: 0.72; cursor: pointer; line-height: 1;
+  }
+  .bus-var-del:hover { opacity: 1; color: #ef4444; background: transparent; }
+  .bus-col-head {
+    position: absolute; transform: translate(-50%, 0);
+    padding: 2px 9px; border-radius: 99px; font-size: 10.5px; font-weight: 700;
+    background: #27272c; border: 1px solid #52525b; color: #e4e4e7; white-space: nowrap;
+    pointer-events: none;
+  }
+  .bus-skip-pill {
+    position: absolute; transform: translate(-50%, -50%);
+    padding: 2px 7px; border-radius: 99px; font-size: 10px; font-weight: 600;
+    background: rgba(39, 39, 44, 0.85); border: 1px dashed #52525b; color: #a1a1aa;
+    cursor: pointer; white-space: nowrap; z-index: 3;
+  }
+  .bus-skip-pill:hover { background: #2563eb; border-style: solid; border-color: #93c5fd; color: #ffffff; }
+  .stn-node-card.is-highway { border-color: #ca8a04; background: #262112; }
+  .stn-node-card.is-highway:hover { border-color: #eab308; background: #302914; }
+  .stn-node-card.is-highway.active { border-color: #facc15; background: #382f13; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3); }
+  .stn-node-card.is-bus-hidden {
+    opacity: 0.42; border-style: dashed; border-color: #52525b; background: #18181b;
+    cursor: not-allowed; filter: grayscale(0.9);
+  }
+  .stn-node-card.is-bus-hidden:hover { border-color: #52525b; background: #18181b; }
+  .node-badge.hw { background: #854d0e; color: #fef08a; }
+  .node-badge.mtr { background: #991b1b; color: #ffffff; }
+  .node-badge.fare { background: #1d4ed8; color: #dbeafe; }
+
+  /* Citybus timetable / octopus / inline interchange editors */
+  .bus-tt-group, .bus-ic-group {
+    background: rgba(24, 24, 28, 0.9); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .bus-tt-row {
+    display: grid; grid-template-columns: 44px 1fr 78px 46px 24px; gap: 4px; align-items: center;
+  }
+  .bus-tt-row input, .bus-tt-row select { padding: 3px 5px; font-size: 11px; width: 100%; }
+  .bus-oct-row {
+    display: grid; grid-template-columns: 1fr 1fr 64px 24px; gap: 4px; align-items: center;
+  }
+  .bus-oct-row input { padding: 4px 6px; font-size: 11px; width: 100%; }
+  .bus-ic-routes { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .bus-ic-rt-row {
+    display: grid; grid-template-columns: 62px 28px 28px 1fr 24px; gap: 4px; align-items: center;
+  }
+  .bus-ic-rt-row input[type="color"] { width: 26px; height: 24px; }
+  .bus-ic-rt-row select { padding: 3px 4px; font-size: 10.5px; }
 </style>
 </head>
 <body>
@@ -529,6 +628,7 @@
       <div class="style-switch" id="style-switch" role="radiogroup" aria-label="路線圖風格">
         <button type="button" class="style-opt active" data-style="mtr" aria-checked="true">港鐵</button>
         <button type="button" class="style-opt" data-style="kcrc" aria-checked="false">九鐵</button>
+        <button type="button" class="style-opt" data-style="citybus" aria-checked="false">城巴</button>
       </div>
     </div>
 
@@ -564,6 +664,11 @@
         <option value="tungchung">範本 23：東涌綫</option>
         <option value="tcl_2036">範本 24：東涌綫（2036年）</option>
         <option value="ael">範本 25：機場快綫</option>
+        <option value="citybus_85_north">城巴 85（往寶馬山 / 北角）</option>
+        <option value="citybus_85_south">城巴 85（往小西灣（藍灣半島））</option>
+        <option value="citybus_b14">城巴 B14（往皇崗口岸）</option>
+        <option value="citybus_50m">城巴 50M（往屯門站）</option>
+        <option value="citybus_b13">城巴 B13（往小西灣）</option>
       </select>
       <select id="sel-zoom" title="預覽縮放">
         <option value="fit">適配寬度</option>
@@ -583,7 +688,7 @@
       <button type="button" id="btn-export-json">匯出 JSON</button>
       <button type="button" id="btn-export-svg">匯出 SVG</button>
       <button type="button" id="btn-export-png" class="btn-primary">匯出 PNG</button>
-      <button type="button" id="btn-export-zip" class="btn-accent">批次全站 ZIP</button>
+      <button type="button" id="btn-export-zip" class="btn-accent rail-only">批次全站 ZIP</button>
       <input type="file" id="file-json-import" accept=".json,application/json" style="display:none" />
     </div>
   </header>
@@ -613,14 +718,57 @@
                   <input type="color" id="inp-line-fg" title="反白字色" />
                 </div>
               </label>
-              <label>頂欄底色 / 畫布底色
+              <label class="rail-only">頂欄底色 / 畫布底色
                 <div class="color-pair">
                   <input type="color" id="inp-header-color" title="頂欄底色" />
                   <input type="color" id="inp-bg-color" title="畫布底色" />
                 </div>
               </label>
+              <label class="bus-only">路線編號（城巴專用）
+                <input type="text" id="inp-bus-route-num" placeholder="如 85 / B14 / 50M" />
+              </label>
             </div>
-            <label>中文字體
+            <div class="bus-only" style="display:flex;flex-direction:column;gap:7px;">
+              <label>城巴標準牌面配色預設
+                <div class="bus-badge-presets" id="bus-badge-presets">
+                  <button type="button" class="bus-preset-chip" data-preset="normal" data-bg="#ffdf1c" data-fg="#111111">
+                    <span class="bus-preset-dot" style="background:#ffdf1c;color:#111111;">85</span><span>普通黃黑</span>
+                  </button>
+                  <button type="button" class="bus-preset-chip" data-preset="normal_blue" data-bg="#005bac" data-fg="#ffffff">
+                    <span class="bus-preset-dot" style="background:#005bac;color:#ffffff;">50</span><span>區域藍白</span>
+                  </button>
+                  <button type="button" class="bus-preset-chip" data-preset="cross_red" data-bg="#e20010" data-fg="#ffffff">
+                    <span class="bus-preset-dot" style="background:#e20010;color:#ffffff;">紅</span><span>紅／東隧</span>
+                  </button>
+                  <button type="button" class="bus-preset-chip" data-preset="cross_green" data-bg="#2b6e3f" data-fg="#ffffff">
+                    <span class="bus-preset-dot" style="background:#2b6e3f;color:#ffffff;">西</span><span>西隧綠白</span>
+                  </button>
+                  <button type="button" class="bus-preset-chip" data-preset="overnight" data-bg="#111111" data-fg="#ffde00">
+                    <span class="bus-preset-dot" style="background:#111111;color:#ffde00;">N</span><span>通宵黑黃</span>
+                  </button>
+                  <button type="button" class="bus-preset-chip" data-preset="airport" data-bg="#8e1b22" data-fg="#ffffff">
+                    <span class="bus-preset-dot" style="background:#8e1b22;color:#ffffff;">A</span><span>機場棗紅</span>
+                  </button>
+                </div>
+              </label>
+              <div class="row-2">
+                <label>右上角牌面顯示
+                  <select id="sel-bus-display-mode" style="display:none;">
+                    <option value="number" data-seg="路線編號">路線編號</option>
+                    <option value="name" data-seg="路線名">中英路線名</option>
+                  </select>
+                  <div class="seg-switch" data-for="sel-bus-display-mode" role="radiogroup" aria-label="右上角牌面顯示"></div>
+                </label>
+                <label>乳豬紙色調（去／回程）
+                  <select id="sel-bus-tone" style="display:none;">
+                    <option value="yellow" data-seg="去程黃色">去程（黃色）</option>
+                    <option value="blue" data-seg="回程深藍">回程（深藍）</option>
+                  </select>
+                  <div class="seg-switch" data-for="sel-bus-tone" role="radiogroup" aria-label="乳豬紙色調"></div>
+                </label>
+              </div>
+            </div>
+            <label class="rail-only">中文字體
               <select id="sel-zh-font" style="display:none;">
                 <option value="dfplisong">經典宋體（預設）</option>
                 <option value="mtrsung">MTR 宋 (MTRSung)</option>
@@ -629,7 +777,7 @@
             </label>
           </div>
 
-          <div class="section-card">
+          <div class="section-card rail-only">
             <div class="section-title">頂欄顯示</div>
             <select id="sel-header-mode" style="display:none;">
               <option value="title">路線膠囊</option>
@@ -745,7 +893,7 @@
             </div>
           </div>
 
-          <div class="section-card">
+          <div class="section-card rail-only">
             <div class="section-title">車站與行車方向</div>
             <label>當前車站（單擊圖上車站跳轉，雙擊輪換方向與全線亮色）
               <select id="sel-current-stn"></select>
@@ -771,7 +919,7 @@
             </label>
           </div>
 
-          <div class="section-card">
+          <div class="section-card rail-only">
             <div class="section-title">畫布與版面</div>
             <div class="row-3">
               <label>寬度<input type="number" id="inp-canvas-w" min="800" max="4000" /></label>
@@ -806,13 +954,67 @@
             </label>
           </div>
 
+          <!-- Citybus-only Route & Timetable Cards -->
+          <div class="section-card bus-only">
+            <div class="section-title">終點站、途經地區與宣傳橫額</div>
+            <div class="row-2">
+              <label>終點站中文（可用 | 換行）<input type="text" id="inp-bus-dest-zh" placeholder="一行顯示，可用 | 換行" /></label>
+              <label>終點站英文（可用 | 換行）<input type="text" id="inp-bus-dest-en" placeholder="Single line; use | to wrap" /></label>
+            </div>
+            <div class="row-2">
+              <label>經（中文，可選）<input type="text" id="inp-bus-via-zh" placeholder="如 柴灣、太古、北角" /></label>
+              <label>via（英文，可選）<input type="text" id="inp-bus-via-en" placeholder="e.g. Chai Wan, Taikoo" /></label>
+            </div>
+            <div class="row-2">
+              <label>宣傳標語橫額（中文，可選）<input type="text" id="inp-bus-slogan-zh" placeholder="留空隱藏橫額" /></label>
+              <label>宣傳標語（英文，可選）<input type="text" id="inp-bus-slogan-en" placeholder="Optional slogan banner" /></label>
+            </div>
+            <label>超過此站數自動分兩欄（預設 22 站）
+              <input type="number" id="inp-bus-split-threshold" min="8" max="40" />
+            </label>
+          </div>
+
+          <div class="section-card bus-only">
+            <div class="sub-head">
+              <span class="section-title" style="margin:0;">時間表</span>
+              <button type="button" id="btn-bus-add-tt-group" class="btn-xs">+ 新增時段組</button>
+            </div>
+            <div class="row-2">
+              <label>開出地點（中文，可選）<input type="text" id="inp-bus-tt-origin-zh" placeholder="如 小西灣（藍灣半島）開出" /></label>
+              <label>From（英文，可選）<input type="text" id="inp-bus-tt-origin-en" placeholder="From Origin" /></label>
+            </div>
+            <div id="bus-tt-groups-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="row-2">
+              <label>備註（中文，可選）<input type="text" id="inp-bus-tt-rem-zh" placeholder="時間表附註" /></label>
+              <label>備註（英文，可選）<input type="text" id="inp-bus-tt-rem-en" placeholder="Timetable remarks" /></label>
+            </div>
+          </div>
+
+          <div class="section-card bus-only">
+            <div class="sub-head">
+              <span class="section-title" style="margin:0;">八達通雙向分段收費（可選）</span>
+              <button type="button" id="btn-bus-add-oct" class="btn-xs">+ 新增分段</button>
+            </div>
+            <div id="bus-oct-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+
+          <div class="section-card bus-only">
+            <div class="section-title">生效日期與頁腳聯絡</div>
+            <label>生效日期（中文）<input type="text" id="inp-bus-eff-zh" /></label>
+            <label>生效日期（英文）<input type="text" id="inp-bus-eff-en" /></label>
+            <div class="row-2">
+              <label>網址<input type="text" id="inp-bus-website" placeholder="crystoria.24x7.hk" /></label>
+              <label>電話<input type="text" id="inp-bus-hotline" placeholder="0258 0258" /></label>
+            </div>
+          </div>
+
           <div class="section-card">
-            <div class="section-title">頁腳與圖例</div>
+            <div class="section-title">頁腳與製作者資訊</div>
             <div class="row-2">
               <label>製作者<input type="text" id="inp-illustrator" /></label>
               <label>日期<input type="text" id="inp-date" /></label>
             </div>
-            <label class="inline-chk"><input type="checkbox" id="chk-show-legend" /> 顯示「NR 城際鐵路站」圖例框</label>
+            <label class="inline-chk rail-only"><input type="checkbox" id="chk-show-legend" /> 顯示「NR 城際鐵路站」圖例框</label>
           </div>
         </div>
 
@@ -829,6 +1031,7 @@
                 <button type="button" id="btn-node-expand" title="展開大窗檢視">展開</button>
               </div>
             </div>
+            <div id="bus-variant-bar" class="bus-variant-bar bus-only"></div>
             <div id="node-pick-banner" class="node-pick-banner">
               <span>請點選高亮主線線段作為支線匯合點</span>
               <button type="button" id="btn-cancel-siding-pick" class="btn-xs">取消</button>
@@ -976,8 +1179,15 @@
 
 <div id="preset-picker-modal" class="lp-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-label="範本路線選擇視窗">
   <div class="lp-dialog pp-dialog">
+    <div class="pp-kind-bar">
+      <div class="pp-kind-switch" id="pp-kind-switch" role="radiogroup" aria-label="路線類別">
+        <button type="button" class="pp-kind-btn active" data-kind="rail" aria-checked="true">鐵路路線 <span class="lp-cnt" id="pp-kind-cnt-rail"></span></button>
+        <button type="button" class="pp-kind-btn" data-kind="bus" aria-checked="false">巴士路線 <span class="lp-cnt" id="pp-kind-cnt-bus"></span></button>
+      </div>
+      <button type="button" id="pp-close" class="btn-xs" title="關閉 (Esc)">✕</button>
+    </div>
     <div class="lp-header">
-      <div class="lp-tabs">
+      <div class="lp-tabs" id="pp-rail-tabs">
         <button type="button" class="lp-tab pp-tab active" data-cat="all">全部 <span class="lp-cnt" id="pp-cnt-all"></span></button>
         <button type="button" class="lp-tab pp-tab" data-cat="hk">香港 <span class="lp-cnt" id="pp-cnt-hk"></span></button>
         <button type="button" class="lp-tab pp-tab" data-cat="tosh">都城 <span class="lp-cnt" id="pp-cnt-tosh"></span></button>
@@ -985,7 +1195,6 @@
       <div class="lp-search-wrap">
         <button type="button" id="btn-create-random-route" class="pp-create-btn" title="隨機生成 10 站《詩經》綜合示範路線">＋ 創建新路線</button>
         <input type="text" id="pp-search" placeholder="搜尋中文 / 英文路線..." autocomplete="off" />
-        <button type="button" id="pp-close" class="btn-xs" title="關閉 (Esc)">✕</button>
       </div>
     </div>
     <div id="pp-body" class="lp-body"></div>
@@ -1017,19 +1226,25 @@
 <!-- Bundled Fonts: self-contained WOFF2 inside index.html so all browsers/deployments & PNG/SVG exports work on any computer -->
 <script id="vrmg-bundled-fonts">
 window.VRMG_WEB_FONT_MANIFEST = {
-  dfplisong:    { path: "./fonts/DFT_N5.woff2",       family: "華康儷中宋(P)", weight: "400", label: "經典宋體（預設）", shortLabel: "經典宋體" },
-  mtrsung:      { path: "./fonts/MTRSungBold.woff2",  family: "MTRSung",       weight: "400" },
-  mheihkMedium: { path: "./fonts/MHeiHKMedium.woff2", family: "MHeiHK",        weight: "500" },
-  mheihkBold:   { path: "./fonts/MHeiHKBold.woff2",   family: "MHeiHK",        weight: "700" },
-  caseyKcrc:    { path: "./fonts/CaseyKCRC.woff2",    family: "Casey KCRC",    weight: "400" }
+  dfplisong:               { path: "./fonts/DFT_N5.woff2",                  family: "華康儷中宋(P)",              weight: "400", label: "經典宋體（預設）", shortLabel: "經典宋體" },
+  mtrsung:                 { path: "./fonts/MTRSungBold.woff2",             family: "MTRSung",                    weight: "400" },
+  mheihkMedium:            { path: "./fonts/MHeiHKMedium.woff2",            family: "MHeiHK",                     weight: "500" },
+  mheihkBold:              { path: "./fonts/MHeiHKBold.woff2",              family: "MHeiHK",                     weight: "700" },
+  caseyKcrc:               { path: "./fonts/CaseyKCRC.woff2",               family: "Casey KCRC",                 weight: "400" },
+  liheiPro:                { path: "./fonts/LiHeiPro.woff2",                family: "LiHei Pro",                  weight: "400" },
+  gillSansRegular:         { path: "./fonts/GillSansRegular.woff2",         family: "Gill Sans Citybus",          weight: "400" },
+  gillSansBold:            { path: "./fonts/GillSansBold.woff2",            family: "Gill Sans Citybus",          weight: "700" },
+  robotoCondensedMedium:   { path: "./fonts/RobotoCondensedMedium.woff2",   family: "Roboto Condensed Citybus",   weight: "400" },
+  sfProExpandedHeavy:      { path: "./fonts/SFProExpandedHeavy.woff2",      family: "SF Pro Expanded Citybus",    weight: "400" }
 };
 window.VRMG_BUNDLED_FONTS = {};
 </script>
-<script src="js/presets.js?v=2c00b3a249"></script>
-<script src="js/graph.js?v=adf94a65bf"></script>
-<script src="js/layout.js?v=dd1b4f7267"></script>
-<script src="js/renderer.js?v=f61ef66c2f"></script>
-<script src="js/exporter.js?v=54953f9413"></script>
-<script src="js/app.js?v=883978bdb6"></script>
+<script src="js/presets.js?v=e1172c0d16"></script>
+<script src="js/graph.js?v=8b69f5c52f"></script>
+<script src="js/layout.js?v=cafc823b80"></script>
+<script src="js/citybus.js?v=57a8998d6a"></script>
+<script src="js/renderer.js?v=c6f943e482"></script>
+<script src="js/exporter.js?v=a7a4a36269"></script>
+<script src="js/app.js?v=1c4432ddd6"></script>
 </body>
 </html>

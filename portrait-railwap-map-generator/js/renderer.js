@@ -1757,6 +1757,10 @@
                 }
             } catch (_) {}
         });
+
+        if (global.VRMG_CITYBUS?.applyCitybusExactFits) {
+            global.VRMG_CITYBUS.applyCitybusExactFits(svg);
+        }
     }
 
     /**
@@ -1854,22 +1858,28 @@
     }
 
     function renderCanvas(param, options = {}) {
-        const currentStationId = options.currentStationId !== undefined ? options.currentStationId : param.current_stn_idx;
+        if (param.styleSystem === 'citybus' && global.VRMG_CITYBUS?.renderCitybusCanvas) {
+            return global.VRMG_CITYBUS.renderCitybusCanvas(param, options);
+        }
+        const railStnList = global.VRMG_GRAPH.buildRailwayViewStnList(param.stn_list);
+        const viewParam = railStnList === param.stn_list ? param : { ...param, stn_list: railStnList };
+        const rawCurId = options.currentStationId !== undefined ? options.currentStationId : viewParam.current_stn_idx;
+        const currentStationId = rawCurId && railStnList[rawCurId] ? rawCurId : '';
         const stationSubsetIds = options.stationSubsetIds || null;
         const assets = options.assets || { icons: {}, arrows: {}, fonts: {} };
 
-        const routes = global.VRMG_GRAPH.getRoutes(param.stn_list);
-        const stnStates = global.VRMG_GRAPH.getStnState(currentStationId, routes, param.direction);
-        const effectiveMap = global.VRMG_GRAPH.computeEffectiveTransfers(param.stn_list, currentStationId);
-        const layout = global.VRMG_LAYOUT.computeLayout(param, stationSubsetIds, effectiveMap, stnStates);
+        const routes = global.VRMG_GRAPH.getRoutes(viewParam.stn_list);
+        const stnStates = global.VRMG_GRAPH.getStnState(currentStationId, routes, viewParam.direction);
+        const effectiveMap = global.VRMG_GRAPH.computeEffectiveTransfers(viewParam.stn_list, currentStationId);
+        const layout = global.VRMG_LAYOUT.computeLayout(viewParam, stationSubsetIds, effectiveMap, stnStates);
 
-        const W = param.canvas.width;
-        const H = param.canvas.height;
+        const W = viewParam.canvas.width;
+        const H = viewParam.canvas.height;
         const s = layout.scale;
-        const styleSystem = param.styleSystem || 'mtr';
+        const styleSystem = viewParam.styleSystem || 'mtr';
         const isKcr = styleSystem === 'kcrc';
         const metrics = layout.metrics || global.VRMG_LAYOUT.getStyleMetrics(styleSystem);
-        const lineColor = param.theme[2] || '#378abc';
+        const lineColor = viewParam.theme[2] || '#378abc';
         const strokeW = metrics.LINE_W * s;
 
         const svg = el('svg', {
@@ -1879,21 +1889,21 @@
             width: W,
             height: H,
             'data-style-system': styleSystem,
-            'data-zh-font': param.zhFont || 'dfplisong',
+            'data-zh-font': viewParam.zhFont || 'dfplisong',
             class: 'vrmg-canvas-svg',
         });
 
         const styleEl = document.createElementNS(SVG_NS, 'style');
-        styleEl.textContent = buildFontCss(param, assets.fonts);
+        styleEl.textContent = buildFontCss(viewParam, assets.fonts);
         svg.appendChild(styleEl);
 
-        svg.appendChild(el('rect', { id: 'canvas-bg', x: 0, y: 0, width: W, height: H, fill: param.bgColor || '#ffffff' }));
+        svg.appendChild(el('rect', { id: 'canvas-bg', x: 0, y: 0, width: W, height: H, fill: viewParam.bgColor || '#ffffff' }));
 
-        renderHeader(svg, param, routes, currentStationId, assets);
-        renderTopLeftLineName(svg, param, layout);
+        renderHeader(svg, viewParam, routes, currentStationId, assets);
+        renderTopLeftLineName(svg, viewParam, layout);
 
-        const osiPlaceMap = computeOsiPlacements(layout, effectiveMap, param.stn_list, param);
-        const travelAngles = computeStationTravelAngles(routes, layout, param.direction);
+        const osiPlaceMap = computeOsiPlacements(layout, effectiveMap, viewParam.stn_list, viewParam);
+        const travelAngles = computeStationTravelAngles(routes, layout, viewParam.direction);
 
         const appendSidingPath = (parentG, seg) => {
             parentG.appendChild(
@@ -1930,10 +1940,10 @@
             Object.keys(layout.stations).forEach(stnId => {
                 if (!statePred(stnStates[stnId])) return;
                 const stnPos = layout.stations[stnId];
-                const stnData = param.stn_list[stnId];
+                const stnData = viewParam.stn_list[stnId];
                 if (!stnData) return;
                 parentG.appendChild(
-                    renderStationNode(stnPos, stnData, effectiveMap[stnId], stnStates[stnId], param, assets, s, osiPlaceMap[stnId], travelAngles[stnId], stnId)
+                    renderStationNode(stnPos, stnData, effectiveMap[stnId], stnStates[stnId], viewParam, assets, s, osiPlaceMap[stnId], travelAngles[stnId], stnId)
                 );
             });
         };

@@ -1132,15 +1132,17 @@
     }
 
     function detectUseU(param, stationSubsetIds) {
-        const { main: mainRaw, branches } = global.VRMG_GRAPH.getOrderedStations(param.stn_list);
+        if (param.styleSystem === 'citybus') return false;
+        const railStnList = global.VRMG_GRAPH.buildRailwayViewStnList(param.stn_list);
+        const { main: mainRaw, branches } = global.VRMG_GRAPH.getOrderedStations(railStnList);
         const baseIds = stationSubsetIds || mainRaw;
-        const routes = global.VRMG_GRAPH.getRoutes(param.stn_list);
+        const routes = global.VRMG_GRAPH.getRoutes(railStnList);
         const stnStates = global.VRMG_GRAPH.getStnState(param.current_stn_idx, routes, param.direction);
-        const effectiveMap = global.VRMG_GRAPH.computeEffectiveTransfers(param.stn_list, param.current_stn_idx);
+        const effectiveMap = global.VRMG_GRAPH.computeEffectiveTransfers(railStnList, param.current_stn_idx);
         const directCountFn = id => effectiveMap[id]?.directLines.length ?? 0;
         const hasOsiFn = id => Boolean(effectiveMap[id]?.osiGroup?.lines?.length);
         const metrics = getStyleMetrics(param.styleSystem);
-        return resolveUseU(param, baseIds, branches, stnStates, directCountFn, hasOsiFn, metrics);
+        return resolveUseU({ ...param, stn_list: railStnList }, baseIds, branches, stnStates, directCountFn, hasOsiFn, metrics);
     }
 
     function computeLayout(param, stationSubsetIds, effectiveMap, stnStates) {
